@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Local tools · anlan666</title>
+    <meta
+      name="description"
+      content="Ten open source tools for coding agents, streaming APIs, media, redaction and data review. Run the examples or download the source."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="stylesheet" href="index.css" />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header>
+      <a href="https://github.com/anlan666" class="brand"
+        ><img src="mark.svg" alt="" width="34" height="34" />anlan666</a
+      >
+      <nav>
+        <a href="#older" id="previous">Earlier work</a><button id="lang" type="button">中文</button
+        ><a class="gh" href="https://github.com/anlan666/anlan3422">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="copy">
+          <div class="eyebrow" id="eyebrow">Open source · 10 tools</div>
+          <h1 id="title">Small tools for<br />files you keep local.</h1>
+          <p id="lead">
+            Try a built-in example. For private work, download the source and open the tool offline.
+          </p>
+        </div>
+        <div class="spot" id="spot"></div>
+      </section>
+      <section id="tools" aria-label="Tools">
+        <div class="toolbar">
+          <div id="filters"></div>
+          <label class="search"
+            ><span aria-hidden="true">⌕</span
+            ><input
+              type="search"
+              id="search"
+              placeholder="Search tools"
+              aria-label="Search tools"
+            /><kbd>/</kbd></label
+          >
+        </div>
+        <div class="bar">
+          <h2 id="label">All tools</h2>
+          <span id="number" role="status"></span>
+        </div>
+        <div class="cards" id="cards"></div>
+      </section>
+      <section id="older">
+        <div class="bar">
+          <h2 id="earlier">Earlier work</h2>
+          <a id="all" href="https://github.com/anlan666?tab=repositories">All repositories ↗</a>
+        </div>
+        <div id="archive"></div>
+      </section>
+      <noscript
+        >JavaScript is disabled.
+        <a href="https://github.com/anlan666/anlan3422#readme"
+          >Read the full list on GitHub.</a
+        ></noscript
+      >
+    </main>
+    <footer>
+      <span id="foot"></span
+      ><a href="https://github.com/anlan666/anlan3422/issues" id="suggest"
+        >Report a broken link ↗</a
+      >
+    </footer>
+    <script src="projects.js"></script>
+    <script src="index.js"></script>
+  </body>
+</html>
