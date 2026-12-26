@@ -10,4 +10,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: node --check docs/index.js && node --test
+      - run: python3 scripts/build.py --check

@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-USIQZvcfMXwT3x8GiMq6EyErdC1ouDnhs1DlXpIhcEs=' 'sha256-a6WxSv3gYsPPfPByzi5qJzZjnWXYFrZNUbOfjn6WaXs=' 'sha256-L/ZmpB7hBzAJRlp7JP6K+nbAKjuIMQSMEuxFAzSMkp0='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Locale Stencil · Protect your placeholders</title>
+    <meta
+      name="description"
+      content="Catch missing translations and changed placeholders in JSON locales. Check braces, printf and plural branches in a browser or CI."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiMwMzc4NmIiLz48cGF0aCBkPSJNNSA2aDExdjRINXpNOSAxMGgzdjE0SDl6TTE1IDI0bDUtMTNoM2w1IDEzaC00bC0zLTktMyA5eiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPgo=" type="image/svg+xml" />
+    <style>:root {
+  --bg: #eff7f6;
+  --accent: #03786b;
+  --ink: #202632;
+  --panel: #fff;
+  --on: #fff;
+  --alert: #ae2534;
+  --positive: #087449;
+  --scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+:root {
+  --round: 12px;
+}
+.load h2 {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+.load:first-child {
+  border-left: 4px solid #6255c4;
+}
+.load:nth-child(2) {
+  border-left: 4px solid var(--accent);
+}
+.bench {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: start;
+}
+#raw .two {
+  margin: 14px 0;
+}
+#issues {
+  display: grid;
+  gap: 9px;
+  max-height: 520px;
+  overflow: auto;
+  padding: 2px;
+}
+#issues button {
+  text-align: left;
+  justify-content: flex-start;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 12px;
+}
+#issues button code {
+  overflow-wrap: anywhere;
+}
+#issues small {
+  flex-basis: 100%;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+#issues .error {
+  background: #fbe6e0;
+  color: #9e281f;
+}
+#path {
+  font: 600 1rem var(--mono);
+  overflow-wrap: anywhere;
+}
+#original {
+  margin: 6px 0 0;
+  max-height: 180px;
+}
+#translation {
+  font:
+    1rem/1.5 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  background: #f9fffc;
+}
+#reason {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+aside {
+  border-top: 3px solid var(--accent) !important;
+}
+#metrics > div:first-child b {
+  color: var(--alert);
+}
+@media (max-width: 810px) {
+  .bench {
+    grid-template-columns: 100%;
+  }
+  #issues {
+    max-height: 225px;
+  }
+  .load {
+    padding: 10px;
+  }
+  .load h2 {
+    font-size: 0.9rem;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#03786b" />
+          <path d="M5 6h11v4H5zM9 10h3v14H9zM15 24l5-13h3l5 13h-4l-3-9-3 9z" fill="#fff" /></svg
+        ><strong>Locale Stencil</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/locale-stencil"
+          target="_blank"
+          rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Find what got lost in translation.</h1>
+          <p>
+            Compare JSON locales, fix one message at a time and save a corrected copy. Key paths use
+            JSON Pointer.
+          </p>
+        </div>
+        <button id="sample">Example</button>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="stack">
+        <div class="two">
+          <section class="panel bar load" id="a">
+            <div>
+              <span class="overline">Source</span>
+              <h2 id="an">en.json · example</h2>
+            </div>
+            <button id="openA">Load source</button>
+          </section>
+          <section class="panel bar load" id="b">
+            <div>
+              <span class="overline">Translation</span>
+              <h2 id="bn">zh.json · example</h2>
+            </div>
+            <button id="openB">Load target</button>
+          </section>
+        </div>
+        <details class="panel" id="raw">
+          <summary>Paste or inspect JSON</summary>
+          <div class="two">
+            <textarea aria-label="Source JSON" rows="9" id="ta" spellcheck="false"></textarea>
+            <textarea aria-label="Target JSON" rows="9" id="tb" spellcheck="false"></textarea>
+          </div>
+          <button id="check">Apply both</button>
+        </details>
+        <div class="bar">
+          <div class="row">
+            <label><input id="same" type="checkbox" /> Flag identical text</label
+            ><label><input id="strict" type="checkbox" /> Require all source plural branches</label>
+          </div>
+          <small>Named plural categories can differ between languages.</small>
+        </div>
+        <div id="work" class="stack">
+          <section id="metrics" class="metrics"></section>
+          <div class="grid bench">
+            <section class="panel stack">
+              <div class="bar">
+                <h2>Findings</h2>
+                <input
+                  type="search"
+                  aria-label="Filter findings"
+                  id="find"
+                  placeholder="Key, code or argument"
+                />
+              </div>
+              <div id="issues"></div>
+              <button id="more">Load more</button>
+            </section>
+            <aside class="stack panel">
+              <h2 id="path"></h2>
+              <p id="reason"></p>
+              <div>
+                <span class="overline">Source</span>
+                <pre id="original"></pre>
+              </div>
+              <label for="translation" class="overline">Translation</label>
+              <textarea id="translation" rows="4"></textarea>
+              <div class="row">
+                <button class="primary" id="fix">Apply edit</button
+                ><button id="undo">Undo edit</button>
+              </div>
+              <small id="note"
+                >Only missing or existing text values can be edited here. Use the JSON panel for
+                structural changes.</small
+              >
+            </aside>
+          </div>
+          <div class="bar">
+            <small>Downloads may contain the original locale text. Review before sharing.</small>
+            <div class="row">
+              <button id="report">Report</button><button id="patch">Missing keys</button
+              ><button class="primary" id="export">Save translation</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <span>Locale Stencil · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/locale-stencil/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/locale-stencil#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/locale-stencil/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const Stencil = (() => {
+  const kind = (x) => (x === null ? 'null' : Array.isArray(x) ? 'array' : typeof x)
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
+  const pointer = (k) => '/' + String(k).replace(/~/g, '~0').replace(/\//g, '~1')
+  const variable = /^(?:[\p{L}_$][\p{L}\p{N}_.\-$]*|\d+)$/u
+  const brace = /\{\{\s*(-\s*)?([\p{L}_$][\p{L}\p{N}_.\-$]*)\s*(?:,\s*([^{}]+?))?\s*\}\}/uy
+  const dollar = /\$\{([\p{L}_$][\p{L}\p{N}_.\-$]*)\}/uy
+  const printf = /%(?:(\d+)\$)?[-+0#]*\d*(?:\.\d+)?(hh|ll|[hlzjtL])?([diuoxXfFeEgGcs])/y
+  // A small recognizer for interpolation contracts, not a message renderer.
+  function signature(text) {
+    let pos = 0,
+      implicit = 0
+    const tokens = new Set(),
+      branches = new Set(),
+      warnings = []
+    function skip() {
+      while (pos < text.length && /\s/.test(text[pos])) pos++
+    }
+    function quoted() {
+      if (text[pos + 1] === "'") {
+        pos += 2
+        return true
+      }
+      if (!['{', '}', '#'].includes(text[pos + 1])) return false
+      pos++
+      while (pos < text.length) {
+        if (text[pos++] !== "'") continue
+        if (text[pos] === "'") {
+          pos++
+          continue
+        }
+        return true
+      }
+      throw Error('Unclosed apostrophe quote')
+    }
+    function until(stops) {
+      const first = pos
+      while (pos < text.length && !stops.includes(text[pos])) pos++
+      return text.slice(first, pos).trim()
+    }
+    function argument(depth) {
+      pos++
+      const key = until(',{}')
+      if (!variable.test(key)) throw Error('Invalid argument name')
+      if (text[pos] === '}') {
+        tokens.add('brace:' + key)
+        pos++
+        return
+      }
+      if (text[pos++] !== ',') throw Error('Expected argument separator')
+      const type = until(',{}')
+      if (!type) throw Error('Missing argument type')
+      tokens.add(type + ':' + key)
+      if (!['select', 'plural', 'selectordinal'].includes(type)) {
+        if (text[pos] === ',') until('{}')
+        if (text[pos++] !== '}') throw Error('Unsupported argument format')
+        return
+      }
+      if (text[pos++] !== ',') throw Error('Missing selector options')
+      skip()
+      const offset = /^offset\s*:\s*(\d+)\s*/.exec(text.slice(pos))
+      if (offset) {
+        tokens.add('offset:' + key + ':' + offset[1])
+        pos += offset[0].length
+      }
+      const seen = new Set()
+      while (pos < text.length && text[pos] !== '}') {
+        const label = until('{}')
+        if (!label || text[pos] !== '{' || seen.has(label))
+          throw Error('Missing or duplicate selector branch')
+        seen.add(label)
+        branches.add(type + ':' + key + ':' + label)
+        pos++
+        message(depth + 1)
+        skip()
+      }
+      if (text[pos++] !== '}') throw Error('Unclosed selector')
+      if (!seen.has('other')) warnings.push(key + ' needs an other branch')
+    }
+    function message(depth) {
+      if (depth > 32) throw Error('Message nesting exceeds 32 levels')
+      while (pos < text.length) {
+        const c = text[pos]
+        if (c === "'" && quoted()) continue
+        if (c === '}') {
+          if (!depth) throw Error('Unexpected closing brace')
+          pos++
+          return
+        }
+        if (c === '$') {
+          dollar.lastIndex = pos
+          const m = dollar.exec(text)
+          if (m) {
+            tokens.add('dollar:' + m[1])
+            pos = dollar.lastIndex
+            continue
+          }
+        }
+        if (c === '{' && text[pos + 1] === '{') {
+          brace.lastIndex = pos
+          const m = brace.exec(text)
+          if (m) {
+            tokens.add((m[1] ? 'raw:' : 'double:') + m[2] + (m[3] ? ',' + m[3].trim() : ''))
+            pos = brace.lastIndex
+            continue
+          }
+        }
+        if (c === '{') {
+          argument(depth)
+          continue
+        }
+        if (c === '%') {
+          if (text[pos + 1] === '%') {
+            pos += 2
+            continue
+          }
+          printf.lastIndex = pos
+          const m = printf.exec(text)
+          if (m) {
+            const i = m[1] ? Number(m[1]) : ++implicit
+            tokens.add('printf:' + i + ':' + (m[2] || '') + m[3])
+            pos = printf.lastIndex
+            continue
+          }
+        }
+        pos++
+      }
+      if (depth) throw Error('Unclosed selector branch')
+    }
+    try {
+      message(0)
+    } catch (e) {
+      warnings.push(e.message)
+    }
+    return { tokens: [...tokens].sort(), branches: [...branches].sort(), warnings }
+  }
+  function compare(source, target, { same = false, strict = false } = {}) {
+    if (kind(source) !== 'object' || kind(target) !== 'object')
+      throw Error('Each locale must be a top-level JSON object.')
+    const issues = []
+    let strings = 0,
+      translated = 0
+    function add(path, code, detail, level = 'error') {
+      issues.push({ path, code, detail, level })
+    }
+    function walk(a, b, path, depth, missing = false) {
+      if (depth > 80) throw Error('Locale nesting exceeds 80 levels')
+      const type = kind(a)
+      if (type === 'string') strings++
+      if (missing && type !== 'object') {
+        add(path, 'missing', 'Key is absent')
+        return
+      }
+      if (!missing && type !== kind(b)) {
+        add(path, 'type', type + ' → ' + kind(b))
+        return
+      }
+      if (type === 'object' || type === 'array') {
+        if (missing && !Object.keys(a).length) {
+          add(path, 'missing', 'Empty object is absent')
+          return
+        }
+        const right = missing ? Object.create(null) : b
+        for (const k of Object.keys(a))
+          walk(a[k], right[k], path + pointer(k), depth + 1, !own(right, k))
+        for (const k of Object.keys(right))
+          if (!own(a, k)) add(path + pointer(k), 'extra', 'Only in translation', 'review')
+        return
+      }
+      if (type !== 'string') return
+      if (a.trim() && !b.trim()) {
+        add(path, 'empty', 'Translation is blank')
+        return
+      }
+      translated++
+      if (same && a === b && a.trim()) add(path, 'identical', 'Same text as source', 'review')
+      const x = signature(a),
+        y = signature(b)
+      for (const [side, s] of [
+        ['source', x],
+        ['translation', y],
+      ])
+        for (const msg of s.warnings) add(path, 'syntax', side + ': ' + msg)
+      if (x.warnings.length || y.warnings.length) return
+      const lost = x.tokens.filter((t) => !y.tokens.includes(t))
+      const gained = y.tokens.filter((t) => !x.tokens.includes(t))
+      if (lost.length || gained.length)
+        add(
+          path,
+          'arguments',
+          [
+            lost.length ? 'lost ' + lost.join(', ') : '',
+            gained.length ? 'added ' + gained.join(', ') : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        )
+      for (const branch of x.branches) {
+        if (y.branches.includes(branch)) continue
+        if (strict || branch.startsWith('select:') || branch.includes(':='))
+          add(path, 'branch', 'Missing ' + branch)
+      }
+    }
+    walk(source, target, '', 0)
+    const errors = issues.filter((x) => x.level === 'error').length
+    return { issues, errors, reviews: issues.length - errors, strings, translated }
+  }
+  // Return only absent keys. Never patch across a type collision or inside an array.
+  function missingKeys(a, b) {
+    const result = Object.create(null)
+    for (const k of Object.keys(a)) {
+      if (!own(b, k)) result[k] = a[k]
+      else if (kind(a[k]) === 'object' && kind(b[k]) === 'object') {
+        const sub = missingKeys(a[k], b[k])
+        if (Object.keys(sub).length) result[k] = sub
+      }
+    }
+    return result
+  }
+  function lookup(obj, path) {
+    for (const key of path
+      .slice(1)
+      .split('/')
+      .map((k) => k.replace(/~1/g, '/').replace(/~0/g, '~'))) {
+      if (obj == null || !own(obj, key)) return undefined
+      obj = obj[key]
+    }
+    return obj
+  }
+  const example = {
+    source: {
+      profile: { welcome: 'Hello {{user.name}}', invite: 'Invite {email}', save: 'Save' },
+      inbox: {
+        count: '{n, plural, one {# message} other {# messages}}',
+        progress: '%1$d of %2$d',
+        unread: 'Unread',
+      },
+      actions: { confirm: 'Continue', back: 'Back' },
+    },
+    target: {
+      profile: { welcome: '你好 {{name}}', invite: '邀请 {email}', save: '保存' },
+      inbox: { count: '{n, plural, other {# 条消息}}', progress: '进度 %1$d', unread: '' },
+      actions: { confirm: '继续', cancel: '取消' },
+    },
+  }
+  function setText(target, path, value) {
+    if (typeof value !== 'string' || !path.startsWith('/'))
+      throw Error('Expected text and a JSON Pointer')
+    const parts = path
+      .slice(1)
+      .split('/')
+      .map((k) => k.replace(/~1/g, '/').replace(/~0/g, '~'))
+    function replace(obj, i) {
+      const key = parts[i]
+      if (!['array', 'object'].includes(kind(obj)))
+        throw Error('Cannot change this structure in the message editor')
+      if (Array.isArray(obj) && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) > obj.length))
+        throw Error('Fill preceding array entries in the JSON editor first')
+      const out = Array.isArray(obj) ? [...obj] : { ...obj }
+      const prev = own(obj, key) ? obj[key] : undefined
+      if (i === parts.length - 1 && prev !== undefined && typeof prev !== 'string')
+        throw Error('Existing value is not text')
+      const next = i === parts.length - 1 ? value : replace(prev === undefined ? {} : prev, i + 1)
+      Object.defineProperty(out, key, {
+        value: next,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      })
+      return out
+    }
+    return replace(target, 0)
+  }
+
+  return { setText, signature, compare, missingKeys, lookup, example }
+})()
+if (typeof module !== 'undefined') module.exports = Stencil
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    Example: '示例',
+    'Filter findings': '筛选问题',
+    'Key, code or argument': '键名、错误码或变量',
+    'Source JSON': '原文 JSON',
+    'Target JSON': '译文 JSON',
+    'Find what got lost in translation.': '译文里漏掉了什么？',
+    'Compare JSON locales, fix one message at a time and save a corrected copy. Key paths use JSON Pointer.':
+      '对比两份 JSON 语言文件，逐条修复并另存译文。键路径使用 JSON Pointer。',
+    Source: '原文',
+    'en.json · example': 'en.json · 示例',
+    'Load source': '加载原文',
+    Translation: '译文',
+    'zh.json · example': 'zh.json · 示例',
+    'Load target': '加载译文',
+    'Paste or inspect JSON': '粘贴或查看 JSON',
+    'Apply both': '同时应用',
+    'Flag identical text': '标记完全相同的文本',
+    'Require all source plural branches': '要求保留原文的全部复数分支',
+    'Named plural categories can differ between languages.': '不同语言的复数类别可能不同。',
+    Findings: '检查结果',
+    'Load more': '加载更多',
+    'Apply edit': '应用修改',
+    'Undo edit': '撤销修改',
+    'Only missing or existing text values can be edited here. Use the JSON panel for structural changes.':
+      '这里只能编辑缺失的文本或已有字符串。修改结构请使用 JSON 面板。',
+    'Downloads may contain the original locale text. Review before sharing.':
+      '下载文件可能包含原始文本，分享前请检查。',
+    Report: '检查报告',
+    'Missing keys': '缺失的键',
+    'Save translation': '保存译文',
+    'Locale Stencil · MIT · No telemetry': 'Locale Stencil · MIT · 无遥测',
+    'Choose both locale files or use the JSON panel.': '请选齐两份语言文件或使用 JSON 面板。',
+    Errors: '错误',
+    Review: '需复核',
+    'Missing paths': '缺失路径',
+    'Comparable strings': '对照字符串',
+    'No findings in view': '当前没有问题',
+    'Check your filter or save the translation.': '检查筛选条件或保存译文。',
+    'No findings match.': '没有符合条件的问题。',
+    'Use a JSON object for each locale': '每份语言文件都需要是 JSON 对象。',
+    'Waiting for file': '等待选择文件',
+    'Source · editor': '原文 · 编辑器',
+    'Target · editor': '译文 · 编辑器',
+    'Select Apply both to check the edited JSON.': '点击“同时应用”检查编辑后的 JSON。',
+    missing: '缺少',
+    extra: '多余',
+    empty: '空译文',
+    type: '类型',
+    identical: '原样',
+    syntax: '语法',
+    arguments: '变量',
+    branch: '分支',
+    'Key is absent': '缺少此键',
+    'Empty object is absent': '缺少空对象',
+    'Only in translation': '仅译文中存在',
+    'Translation is blank': '译文为空',
+    'Same text as source': '与原文相同',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
+const esc = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+const metric = (title, value) => `<div><small>${esc(say(title))}</small><b>${esc(value)}</b></div>`
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+async function readText(file, maxMiB = 32) {
+  if (file.size > maxMiB * 1048576) throw Error(`Choose a file under ${maxMiB} MiB.`)
+  return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+}
+
+const L = Stencil
+let a,
+  b,
+  r,
+  current,
+  historyEdits = [],
+  limit = 90,
+  demo = true
+function update() {
+  current = null
+  $('#work').hidden = true
+  if (!a || !b) {
+    notice('Choose both locale files or use the JSON panel.')
+    return
+  }
+  try {
+    r = L.compare(a, b, { same: $('#same').checked, strict: $('#strict').checked })
+    summaryLabels()
+    $('#work').hidden = false
+    notice()
+    render()
+  } catch (e) {
+    notice(e.message, true)
+  }
+}
+
+function describe(issue) {
+  const { code, detail } = issue
+  if (code === 'arguments')
+    return say(detail, detail.replace(/^lost /, '缺少 ').replace(/(^| · )added /, '$1新增 '))
+  if (code === 'branch') return say(detail, detail.replace(/^Missing /, '缺少 '))
+  return say(detail)
+}
+function show(item) {
+  current = item
+  const path = item?.path
+  const original = path ? L.lookup(a, path) : undefined,
+    translated = path ? L.lookup(b, path) : undefined
+  const editable =
+    typeof original === 'string' && (typeof translated === 'string' || translated === undefined)
+  $('#path').textContent = path || say('No findings in view')
+  $('#reason').textContent = item
+    ? describe(item)
+    : say('Check your filter or save the translation.')
+  $('#original').textContent =
+    typeof original === 'string' ? original : (JSON.stringify(original, null, 2) ?? '—')
+  $('#translation').value =
+    typeof translated === 'string' ? translated : (JSON.stringify(translated, null, 2) ?? '')
+  $('#translation').disabled = $('#fix').disabled = !editable
+  $('#undo').disabled = !historyEdits.length
+}
+function render(selected = 0) {
+  const q = $('#find').value.trim().toLowerCase()
+  const list = r.issues.filter((x) =>
+    [x.path, x.code, x.detail].join(' ').toLowerCase().includes(q),
+  )
+  $('#more').hidden = list.length <= limit
+  $('#issues').innerHTML =
+    list
+      .slice(0, limit)
+      .map(
+        (x, i) =>
+          `<button aria-pressed="${i === selected}" data-index="${i}"><span class="pill ${x.level}">${say(x.code)}</span><code>${esc(x.path)}</code><small>${esc(describe(x))}</small></button>`,
+      )
+      .join('') || say('No findings match.')
+  $('#issues').onclick = (e) => {
+    const btn = e.target.closest('button')
+    if (!btn) return
+    $$('#issues button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)))
+    show(list[Number(btn.dataset.index)])
+  }
+  show(list[selected])
+}
+function loadText(value) {
+  const obj = JSON.parse(value)
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+    throw Error('Use a JSON object for each locale')
+  return obj
+}
+function sync() {
+  $('#ta').value = a ? JSON.stringify(a, null, 2) : ''
+  $('#tb').value = b ? JSON.stringify(b, null, 2) : ''
+  $('#find').value = ''
+  limit = 90
+  update()
+}
+$('#fix').onclick = () => {
+  if (!current) return
+  try {
+    const next = L.setText(b, current.path, $('#translation').value)
+    historyEdits.push(b)
+    if (historyEdits.length > 30) historyEdits.shift()
+    b = next
+    sync()
+  } catch (e) {
+    notice(e.message, true)
+  }
+}
+$('#undo').onclick = () => {
+  if (historyEdits.length) {
+    b = historyEdits.pop()
+    sync()
+  }
+}
+for (const [id, button, zone] of [
+  ['a', '#openA', '#a'],
+  ['b', '#openB', '#b'],
+]) {
+  const load = async (file) => {
+    const obj = loadText(await readText(file, 8))
+    if (demo) {
+      a = b = null
+      $('#an').textContent = $('#bn').textContent = say('Waiting for file')
+    }
+    demo = false
+    historyEdits = []
+    if (id === 'a') a = obj
+    else b = obj
+    $('#' + id + 'n').textContent = file.name
+    sync()
+  }
+  pick(button, '.json', load)
+  drop(zone, load)
+}
+$('#check').onclick = () => {
+  try {
+    const source = loadText($('#ta').value),
+      target = loadText($('#tb').value)
+    a = source
+    b = target
+    demo = false
+    historyEdits = []
+    $('#an').textContent = say('Source · editor')
+    $('#bn').textContent = say('Target · editor')
+    $('#raw').open = false
+    sync()
+  } catch (e) {
+    notice(e.message, true)
+  }
+}
+$('#ta').oninput = $('#tb').oninput = () => {
+  $('#work').hidden = true
+  notice('Select Apply both to check the edited JSON.')
+}
+$('#find').oninput = () => {
+  limit = 90
+  render()
+}
+$('#more').onclick = () => {
+  limit += 100
+  render()
+}
+$('#same').onchange = $('#strict').onchange = update
+$('#report').onclick = () => save('locale-review.json', JSON.stringify(r, null, 2))
+$('#patch').onclick = () => save('missing.json', JSON.stringify(L.missingKeys(a, b), null, 2))
+$('#export').onclick = () => save('translation.json', JSON.stringify(b, null, 2) + '\n')
+$('#sample').onclick = () => {
+  a = L.example.source
+  b = L.example.target
+  demo = true
+  historyEdits = []
+  $('#an').textContent = say('en.json · example')
+  $('#bn').textContent = say('zh.json · example')
+  $('#strict').checked = $('#same').checked = false
+  sync()
+}
+$('#sample').click()
+
+function summaryLabels() {
+  $('#metrics').innerHTML = [
+    ['Errors', r.errors],
+    ['Review', r.reviews],
+    ['Missing paths', r.issues.filter((x) => x.code === 'missing').length],
+    ['Comparable strings', r.strings],
+  ]
+    .map((x) => metric(...x))
+    .join('')
+}
+
+LocaleUI.onChange(() => {
+  if (demo) {
+    $('#an').textContent = say('en.json · example')
+    $('#bn').textContent = say('zh.json · example')
+  }
+  if (!r || $('#work').hidden) return
+  const draft = $('#translation').value
+  const selected = Number($('#issues button[aria-pressed="true"]')?.dataset.index || 0)
+  summaryLabels()
+  render(selected)
+  $('#translation').value = draft
+})
+</script>
+  </body>
+</html>

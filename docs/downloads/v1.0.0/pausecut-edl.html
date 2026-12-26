@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-07gZrO0L6fxpvF+pukr+pDlj7RsD9lv5N+xc1dVmrWg=' 'sha256-gHw0dzTU2cE1J5NQKXmLfymhVEJz0mjEh42/70+BtxY=' 'sha256-vcZT6bmPqPtwusmVDzx4aQgEbVSG2Sxm7JQIqQwU2dY='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Pausecut · Edit the pauses</title>
+    <meta
+      name="description"
+      content="Find quiet stretches in speech, audition the cuts and export a WAV, edit list or FFmpeg filter graph. Local audio, adjustable thresholds."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiNmZmNlNGEiLz48cGF0aCBkPSJNNSAxMmgzdjhINXpNMTEgNWgzdjIyaC0zek0xOCA4aDN2MTZoLTN6TTI0IDEyaDN2OGgtM3oiIGZpbGw9IiMxMDE2MTciLz48L3N2Zz4K" type="image/svg+xml" />
+    <style>:root {
+  --bg: #171c28;
+  --accent: #ffce4a;
+  --ink: #f2f5f6;
+  --panel: color-mix(in srgb, var(--bg) 94%, white);
+  --on: #101617;
+  --alert: #ff988c;
+  --positive: #80e9b1;
+  --scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+:root {
+  --round: 12px;
+}
+.panels {
+  grid-template-columns: 1fr 1.12fr 0.8fr;
+  align-items: start;
+}
+#controls label {
+  justify-content: space-between;
+  padding-bottom: 8px;
+}
+#controls output {
+  color: var(--accent);
+}
+.desk {
+  background: linear-gradient(177deg, #252b3a, #191f2d);
+}
+#wave {
+  line-height: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#wave svg {
+  display: block;
+  width: 100%;
+  height: 185px;
+}
+#file {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#cueList {
+  overflow: auto;
+  max-height: 270px;
+}
+#cueList > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#cueList label {
+  font-family: var(--mono);
+  color: var(--ink);
+  font-size: 0.82rem;
+}
+#cueList button {
+  font-size: 0.8rem;
+  padding: 6px 9px;
+  min-height: 32px;
+}
+@media (max-width: 860px) {
+  .panels {
+    grid-template-columns: 100%;
+  }
+  #wave svg {
+    height: 135px;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#ffce4a" />
+          <path d="M5 12h3v8H5zM11 5h3v22h-3zM18 8h3v16h-3zM24 12h3v8h-3z" fill="#101617" /></svg
+        ><strong>Pausecut</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/pausecut-edl"
+          target="_blank"
+          rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>How much silence can you cut?</h1>
+          <p>
+            Find quiet passages, bring back intentional pauses and listen before exporting. Work
+            with local mono or stereo audio.
+          </p>
+        </div>
+        <div class="row">
+          <button id="demo">Demo</button><button class="primary" id="open">Open audio</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="stack">
+        <section class="panel stack desk">
+          <div class="bar">
+            <span class="pill" id="file"></span><span class="mono" id="time"></span>
+          </div>
+          <div id="wave"></div>
+          <div class="bar">
+            <div class="row">
+              <button id="raw">▶ Original</button
+              ><button class="primary" id="preview">▶ Hear edit</button
+              ><button id="halt" disabled>Stop</button>
+            </div>
+            <small>Coral regions will be removed. Waveform shows the source.</small>
+          </div>
+        </section>
+        <div class="metrics" id="metrics"></div>
+        <div class="grid panels">
+          <section class="panel stack">
+            <h2>Detection</h2>
+            <div id="controls" class="stack">
+              <div>
+                <label for="threshold">Quiet below <output id="db"></output></label
+                ><input id="threshold" type="range" min="-70" max="-12" value="-38" />
+              </div>
+              <div>
+                <label for="min">Minimum pause <output id="ms"></output></label
+                ><input id="min" type="range" min="100" max="2500" step="50" value="500" />
+              </div>
+              <div>
+                <label for="pad">Keep each edge <output id="padding"></output></label
+                ><input id="pad" type="range" min="0" max="400" step="5" value="95" />
+              </div>
+            </div>
+            <small
+              >Changing detection resets manual choices. Listen to soft words and breaths before
+              applying cuts.</small
+            >
+          </section>
+          <section class="panel stack">
+            <div class="bar">
+              <h2>Proposed cuts</h2>
+              <button id="all">Restore all</button>
+            </div>
+            <div id="cueList"></div>
+            <button id="more">More pauses</button>
+          </section>
+          <section class="panel stack">
+            <h2>Export</h2>
+            <button class="primary" id="wav">Edited WAV</button
+            ><button id="csv">CSV edit list</button><button id="labels">Audacity labels</button
+            ><button id="ffmpeg">FFmpeg graph</button
+            ><small
+              >WAV includes 4 ms edge fades. CSV and FFmpeg use straight cuts. Source stays
+              unchanged.</small
+            >
+          </section>
+        </div>
+        <details class="panel">
+          <summary>Working with longer recordings</summary>
+          <p>
+            This tab decodes the entire file into memory. For longer recordings, use the Node CLI on
+            16-bit PCM WAV. The FFmpeg graph targets the first audio stream only and emits
+            <code>[outa]</code>. Instructions are in the README.
+          </p>
+        </details>
+      </div>
+    </main>
+    <footer>
+      <span>Pausecut · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/pausecut-edl/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/pausecut-edl#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/pausecut-edl/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const Pausecut = (() => {
+  function check(channels, rate) {
+    const length = channels[0]?.length
+    if (
+      !length ||
+      !Number.isInteger(rate) ||
+      rate < 1000 ||
+      rate > 384000 ||
+      channels.length > 2 ||
+      channels.some((c) => c.length !== length)
+    )
+      throw Error('Choose nonempty mono or stereo audio.')
+    return length
+  }
+  // RMS per 10 ms frame, maximum channel (opposing stereo phases cannot cancel).
+  function analyze(channels, rate) {
+    const length = check(channels, rate),
+      hop = Math.round(rate * 0.01)
+    const levels = new Float32Array(Math.ceil(length / hop)),
+      peaks = new Float32Array(Math.min(1116, length))
+    for (const ch of channels) {
+      for (let start = 0, i = 0; start < length; start += hop, i++) {
+        const end = Math.min(start + hop, length)
+        let sum = 0
+        for (let j = start; j < end; j++) {
+          const v = ch[j]
+          if (!Number.isFinite(v)) throw Error('Found a non-finite sample')
+          sum += v * v
+          const k = Math.floor((j * peaks.length) / length)
+          if (Math.abs(v) > peaks[k]) peaks[k] = Math.abs(v)
+        }
+        levels[i] = Math.max(levels[i], Math.sqrt(sum / (end - start)))
+      }
+    }
+    return { length, rate, hop, levels, peaks }
+  }
+  function detect({ length, rate, hop, levels }, { threshold = -38, min = 500, pad = 95 } = {}) {
+    if (
+      !Number.isFinite(threshold) ||
+      threshold > 0 ||
+      threshold < -100 ||
+      !Number.isFinite(min) ||
+      min <= 0 ||
+      !Number.isFinite(pad) ||
+      pad < 0
+    )
+      throw Error('Invalid threshold or duration')
+    const gate = 10 ** (threshold / 20),
+      minFrames = Math.round((rate * min) / 1000),
+      padding = Math.round((rate * pad) / 1000)
+    const cuts = []
+    let start = null
+    for (let i = 0; i <= levels.length; i++) {
+      if (i < levels.length && levels[i] < gate) {
+        if (start === null) start = i * hop
+        continue
+      }
+      if (start === null) continue
+      const end = Math.min(length, i * hop)
+      if (end - start >= minFrames) {
+        const lo = start === 0 ? 0 : start + padding,
+          hi = end === length ? length : end - padding
+        if (lo < hi) cuts.push([lo, hi])
+      }
+      start = null
+    }
+    return cuts
+  }
+  function plan(length, rate, cuts) {
+    const keep = []
+    let pos = 0,
+      frames = 0
+    const append = (a, b) => {
+      if (a < b) {
+        keep.push({ start: a, end: b, output: frames })
+        frames += b - a
+      }
+    }
+    for (const [a, b] of cuts) {
+      if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < pos || b <= a || b > length)
+        throw Error('Invalid or overlapping cuts')
+      append(pos, a)
+      pos = b
+    }
+    append(pos, length)
+    return { length, rate, cuts, keep, frames, saved: length - frames }
+  }
+  function edit(channels, p, fadeMs = 4) {
+    if (!p.frames)
+      throw Error('Every frame is marked quiet. Restore a pause or lower the threshold.')
+    if (check(channels, p.rate) !== p.length) throw Error('Audio and edit list lengths differ')
+    return channels.map((ch) => {
+      const result = new Float32Array(p.frames)
+      for (const { start, end, output } of p.keep) {
+        result.set(ch.subarray(start, end), output)
+        const fade = Math.min(Math.floor((end - start) / 2), Math.round((p.rate * fadeMs) / 1000))
+        for (let i = 0; i < fade; i++) {
+          if (start > 0) result[output + i] *= i / fade
+          if (end < p.length) result[output + end - start - 1 - i] *= i / fade
+        }
+      }
+      return result
+    })
+  }
+  function seconds(sample, rate) {
+    return (sample / rate).toFixed(6)
+  }
+  function csv(p) {
+    const lines = ['source_in_s,source_out_s,output_in_s,output_out_s']
+    for (const k of p.keep)
+      lines.push(
+        [k.start, k.end, k.output, k.output + k.end - k.start]
+          .map((v) => seconds(v, p.rate))
+          .join(','),
+      )
+    return lines.join('\r\n') + '\r\n'
+  }
+  function labels(p) {
+    return (
+      p.cuts
+        .map(([a, b], i) => [seconds(a, p.rate), seconds(b, p.rate), 'Pause ' + (i + 1)].join('\t'))
+        .join('\n') + '\n'
+    )
+  }
+  function graph(p) {
+    const n = p.keep.length
+    if (!n) throw Error('No audio to keep')
+    if (n > 1000) throw Error('Over 1,000 kept ranges. Use WAV or CSV instead.')
+    const branches = p.keep.map((_, i) => '[a' + i + ']').join('')
+    const pieces = p.keep.map(
+      ({ start, end }, i) =>
+        `${n === 1 ? '[0:a:0]' : '[a' + i + ']'}atrim=start=${seconds(start, p.rate)}:end=${seconds(end, p.rate)},asetpts=PTS-STARTPTS${n === 1 ? '[outa]' : '[b' + i + ']'}`,
+    )
+    if (n > 1) {
+      pieces.unshift(`[0:a:0]asplit=${n}${branches}`)
+      pieces.push(p.keep.map((_, i) => '[b' + i + ']').join('') + `concat=n=${n}:v=0:a=1[outa]`)
+    }
+    return pieces.join(';\n') + '\n'
+  }
+  function wav(channels, rate) {
+    const length = check(channels, rate),
+      n = channels.length,
+      bytes = length * 2 * n
+    if (bytes > 4294967259) throw Error('WAV exceeds RIFF size limit')
+    const arr = new Uint8Array(bytes + 44),
+      view = new DataView(arr.buffer)
+    const put = (offset, s) => arr.set(new TextEncoder().encode(s), offset)
+    const u32 = (offset, x) => view.setUint32(offset, x, true),
+      u16 = (offset, x) => view.setUint16(offset, x, true)
+    put(0, 'RIFF')
+    u32(4, bytes + 36)
+    put(8, 'WAVEfmt ')
+    u32(16, 16)
+    u16(20, 1)
+    u16(22, n)
+    u32(24, rate)
+    u32(28, rate * 2 * n)
+    u16(32, 2 * n)
+    u16(34, 16)
+    put(36, 'data')
+    u32(40, bytes)
+    for (let frame = 0; frame < length; frame++)
+      for (let c = 0; c < n; c++) {
+        const x = Math.max(-1, Math.min(1, channels[c][frame]))
+        view.setInt16(44 + 2 * (frame * n + c), Math.round(x * (x < 0 ? 32768 : 32767)), true)
+      }
+    return arr
+  }
+  function pcm(bytes) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const str = (i) => String.fromCharCode(...bytes.subarray(i, i + 4))
+    const read = (i) => v.getUint32(i, true),
+      short = (i) => v.getUint16(i, true)
+    if (bytes.length < 44 || str(0) !== 'RIFF' || str(8) !== 'WAVE')
+      throw Error('Expected a RIFF WAV')
+    let n, rate, start, size
+    const limit = read(4) + 8
+    if (limit > bytes.length) throw Error('Truncated RIFF')
+    for (let j = 12; j + 8 <= limit; ) {
+      const id = str(j),
+        len = read(j + 4)
+      j += 8
+      if (j + len > limit) throw Error('Truncated RIFF chunk')
+      if (id === 'fmt ') {
+        if (len < 16 || short(j) !== 1 || short(j + 14) !== 16)
+          throw Error('CLI expects 16-bit PCM WAV')
+        n = short(j + 2)
+        rate = read(j + 4)
+        if (![1, 2].includes(n) || short(j + 12) !== n * 2) throw Error('Expected mono or stereo')
+      }
+      if (id === 'data') {
+        start = j
+        size = len
+      }
+      j += len + (len % 2)
+    }
+    if (!n || !size || !rate || size % (2 * n)) throw Error('Invalid WAV format or frame count')
+    const channels = Array.from({ length: n }, () => new Float32Array(size / (n * 2)))
+    for (let c = 0; c < n; c++)
+      for (let i = 0; i < channels[c].length; i++)
+        channels[c][i] = v.getInt16(start + 2 * (i * n + c), true) / 32768
+    return { channels, rate }
+  }
+  function sample() {
+    const rate = 24000,
+      ch = new Float32Array(rate * 12)
+    let seed = 19,
+      smooth = 0
+    const ranges = [
+      [0.2, 1.85],
+      [2.65, 4.33],
+      [5.47, 6.3],
+      [6.54, 7.9],
+      [9.65, 11.1],
+    ]
+    for (const [a, b] of ranges)
+      for (let i = Math.round(a * rate); i < Math.round(b * rate); i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        smooth = 0.82 * smooth + 0.18 * (seed / 2147483648 - 1)
+        const t = i / rate
+        ch[i] =
+          smooth *
+          0.72 *
+          (0.34 + 0.64 * Math.abs(Math.sin(14 * t))) *
+          Math.min(1, (t - a) * 30, (b - t) * 30)
+      }
+    return { channels: [ch], rate }
+  }
+  function wave(analysis, plan) {
+    const { length, peaks } = analysis
+    const w = 1116
+    let max = 0.03
+    for (const y of peaks) max = Math.max(max, y)
+    const paths = []
+    for (let i = 0; i < peaks.length; i++) {
+      const h = Math.max(0.7, (peaks[i] * 79) / max)
+      paths.push(
+        `M${((i * w) / peaks.length).toFixed(1)} ${(87 - h).toFixed(1)}v${(h * 2).toFixed(1)}`,
+      )
+    }
+    const masks = plan.cuts
+      .map(
+        ([a, b]) =>
+          `<rect x="${((w * a) / length).toFixed(2)}" y="4" width="${((w * (b - a)) / length).toFixed(2)}" height="164" fill="#ff7f74" opacity=".26"/><rect x="${((w * a) / length).toFixed(2)}" y="164" width="${((w * (b - a)) / length).toFixed(2)}" height="4" fill="#ff7f74"/>`,
+      )
+      .join('')
+    const grid = Array.from(
+      { length: 12 },
+      (_, i) =>
+        `<path d="M${(w / 12) * i} 0v174" stroke="#303746"/><text x="${(w * i) / 12 + 2}" y="191" font-size="13" fill="#bfc7db" font-family="monospace">${+(((length / plan.rate) * i) / 12).toFixed(2)}s</text>`,
+    ).join('')
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1116 200" width="1116" height="200" role="img" aria-label="Source waveform with removed pauses highlighted" preserveAspectRatio="none"><rect width="1116" height="200" fill="#101522"/>${grid}<path d="${paths.join('')}" stroke="#ffd466" stroke-width="1.2"/>${masks}</svg>`
+  }
+
+  return { wave, analyze, detect, plan, edit, csv, labels, graph, wav, pcm, sample }
+})()
+if (typeof module !== 'undefined') module.exports = Pausecut
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    Demo: '演示',
+    'How much silence can you cut?': '这段录音能剪掉多少停顿？',
+    'Find quiet passages, bring back intentional pauses and listen before exporting. Work with local mono or stereo audio.':
+      '找出安静片段，保留有意的停顿，试听后再导出。支持本地单声道或立体声音频。',
+    'Open audio': '打开音频',
+    '▶ Original': '▶ 试听原声',
+    '▶ Hear edit': '▶ 试听剪辑',
+    Stop: '停止',
+    'Coral regions will be removed. Waveform shows the source.':
+      '珊瑚色区域将被剪掉。波形显示的是原始录音。',
+    Detection: '检测设置',
+    'Quiet below': '静音阈值',
+    'Minimum pause': '最短停顿',
+    'Keep each edge': '两端各保留',
+    'Changing detection resets manual choices. Listen to soft words and breaths before applying cuts.':
+      '修改检测参数会重置手动选择。剪辑前请试听轻声和呼吸。',
+    'Proposed cuts': '建议剪掉的片段',
+    'Restore all': '全部保留',
+    'More pauses': '更多停顿',
+    Export: '导出',
+    'Edited WAV': '剪辑后 WAV',
+    'CSV edit list': 'CSV 剪辑表',
+    'Audacity labels': 'Audacity 标签',
+    'FFmpeg graph': 'FFmpeg 滤镜',
+    'WAV includes 4 ms edge fades. CSV and FFmpeg use straight cuts. Source stays unchanged.':
+      'WAV 在剪辑边界做 4 毫秒淡入淡出。CSV 和 FFmpeg 直接切断。原始文件保持不变。',
+    'Working with longer recordings': '长录音的处理方式',
+    'This tab decodes the entire file into memory. For longer recordings, use the Node CLI on 16-bit PCM WAV. The FFmpeg graph targets the first audio stream only and emits':
+      '网页会把完整音频解码到内存。较长录音可用命令行处理 16 位 PCM WAV。FFmpeg 滤镜只使用第一条音轨，输出为',
+    '. Instructions are in the README.': '。操作方法见 README。',
+    'Pausecut · MIT · No telemetry': 'Pausecut · MIT · 无遥测',
+    Original: '原始时长',
+    Edited: '剪辑后',
+    Removed: '已移除',
+    Shorter: '缩短比例',
+    Listen: '试听',
+    'No pauses detected. Adjust the threshold or minimum length.':
+      '没有发现停顿，可调整阈值或最短时长。',
+    'Cut all': '全部剪掉',
+    'All audio would be removed. Restore a pause or lower the threshold.':
+      '当前设置会移除全部音频，请还原一段停顿或降低阈值。',
+    'Please choose a file under 120 MiB, or use the WAV CLI.':
+      '请选择不超过 120 MiB 的文件，或使用 WAV 命令行工具。',
+    'Decoding audio in this tab…': '正在本机解码音频…',
+    'Use mono/stereo audio under 65 million decoded samples total, or use the CLI.':
+      '请选择单声道或双声道音频，解码后采样点总数不超过 6500 万个，或使用命令行工具。',
+    'Synthetic noise bursts · 12 s': '合成噪声 · 12 秒',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+const esc = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+const metric = (title, value) => `<div><small>${esc(say(title))}</small><b>${esc(value)}</b></div>`
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+
+let audio,
+  analysis,
+  cuts,
+  plan,
+  restored,
+  ctx,
+  player,
+  revision = 0,
+  limit = 60
+const seconds = (frames) => (frames / audio.rate).toFixed(3) + ' s'
+function use(data, name) {
+  const next = Pausecut.analyze(data.channels, data.rate)
+  stop()
+  audio = data
+  analysis = next
+  $('#file').textContent = name
+  $('#time').textContent = data.channels.length + ' ch · ' + data.rate + ' Hz'
+  notice()
+  detect()
+}
+function detect() {
+  stop()
+  restored = new Set()
+  limit = 60
+  const threshold = Number($('#threshold').value),
+    min = Number($('#min').value),
+    pad = Number($('#pad').value)
+  $('#db').textContent = threshold + ' dBFS'
+  $('#ms').textContent = min + ' ms'
+  $('#padding').textContent = pad + ' ms'
+  cuts = Pausecut.detect(analysis, { threshold, min, pad })
+  update()
+}
+function update() {
+  stop()
+  plan = Pausecut.plan(
+    analysis.length,
+    audio.rate,
+    cuts.filter((_, i) => !restored.has(i)),
+  )
+  drawPlan()
+}
+function drawPlan() {
+  $('#metrics').innerHTML = [
+    ['Original', seconds(plan.length)],
+    ['Edited', seconds(plan.frames)],
+    ['Removed', seconds(plan.saved)],
+    ['Shorter', +((plan.saved / plan.length) * 100).toFixed(1) + '%'],
+  ]
+    .map((x) => metric(...x))
+    .join('')
+  $('#wave').innerHTML = Pausecut.wave(analysis, plan)
+  $('#cueList').innerHTML =
+    cuts
+      .slice(0, limit)
+      .map(
+        ([a, b], i) =>
+          `<div class="bar"><label><input type="checkbox" data-i="${i}" ${restored.has(i) ? '' : 'checked'}>${seconds(a)} – ${seconds(b)}</label><button data-play="${i}">${say('Listen')}</button></div>`,
+      )
+      .join('') ||
+    `<small>${say('No pauses detected. Adjust the threshold or minimum length.')}</small>`
+  $('#more').hidden = cuts.length <= limit
+  $('#all').disabled = !cuts.length
+  $('#all').textContent = plan.cuts.length ? say('Restore all') : say('Cut all')
+  for (const id of ['#wav', '#ffmpeg', '#preview']) $(id).disabled = !plan.frames
+  if (!plan.frames)
+    notice('All audio would be removed. Restore a pause or lower the threshold.', true)
+  else notice()
+}
+function stop() {
+  if (player) {
+    player.onended = null
+    player.stop()
+    player.disconnect()
+    player = null
+  }
+  $('#halt').disabled = true
+  for (const id of ['#raw', '#preview']) $(id).setAttribute('aria-pressed', 'false')
+}
+async function play(source, start = 0, end = analysis.length, button) {
+  try {
+    stop()
+    ctx ??= new AudioContext()
+    await ctx.resume()
+    stop()
+    const channels =
+      source === 'edited'
+        ? Pausecut.edit(audio.channels, plan)
+        : audio.channels.map((c) => c.subarray(start, end))
+    const buffer = ctx.createBuffer(channels.length, channels[0].length, audio.rate)
+    channels.forEach((ch, i) => buffer.copyToChannel(ch, i))
+    player = ctx.createBufferSource()
+    player.buffer = buffer
+    player.connect(ctx.destination)
+    player.onended = () => {
+      player = null
+      stop()
+    }
+    $('#halt').disabled = false
+    if (button) $(button).setAttribute('aria-pressed', 'true')
+    player.start()
+  } catch (e) {
+    notice(e.message, true)
+  }
+}
+async function load(file) {
+  const ticket = ++revision
+  if (file.size > 120 * 1024 * 1024)
+    throw Error('Please choose a file under 120 MiB, or use the WAV CLI.')
+  stop()
+  notice('Decoding audio in this tab…')
+  ctx ??= new AudioContext()
+  const buf = await ctx.decodeAudioData(await file.arrayBuffer())
+  if (ticket !== revision) return
+  if (buf.numberOfChannels > 2 || buf.length * buf.numberOfChannels > 65000000)
+    throw Error('Use mono/stereo audio under 65 million decoded samples total, or use the CLI.')
+  use(
+    {
+      rate: buf.sampleRate,
+      channels: Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)),
+    },
+    file.name,
+  )
+}
+$('#cueList').onchange = (e) => {
+  const i = Number(e.target.dataset.i)
+  if (e.target.checked) restored.delete(i)
+  else restored.add(i)
+  update()
+  const toggle = $('#cueList input[data-i="' + i + '"]')
+  if (toggle) toggle.focus({ preventScroll: true })
+}
+$('#cueList').onclick = (e) => {
+  if (e.target.dataset.play === undefined) return
+  const [a, b] = cuts[Number(e.target.dataset.play)],
+    margin = Math.round(audio.rate * 0.45)
+  play('source', Math.max(0, a - margin), Math.min(analysis.length, b + margin))
+}
+$('#all').onclick = () => {
+  restored = plan.cuts.length ? new Set(cuts.map((_, i) => i)) : new Set()
+  update()
+}
+$('#more').onclick = () => {
+  limit += 100
+  update()
+}
+$('#raw').onclick = () => play('original', 0, analysis.length, '#raw')
+$('#preview').onclick = () => play('edited', 0, analysis.length, '#preview')
+$('#halt').onclick = stop
+$('#controls').oninput = detect
+for (const [id, file, type, build] of [
+  [
+    '#wav',
+    'edited.wav',
+    'audio/wav',
+    () => Pausecut.wav(Pausecut.edit(audio.channels, plan), audio.rate),
+  ],
+  ['#labels', 'pauses.txt', 'text/plain', () => Pausecut.labels(plan)],
+  ['#ffmpeg', 'cuts.ffgraph', 'text/plain', () => Pausecut.graph(plan)],
+  ['#csv', 'keep.csv', 'text/csv', () => Pausecut.csv(plan)],
+])
+  $(id).onclick = () => {
+    try {
+      save(file, build(), type)
+    } catch (e) {
+      notice(e.message, true)
+    }
+  }
+pick('#open', 'audio/*', load)
+drop('main', load)
+$('#demo').onclick = () => {
+  revision++
+  use(Pausecut.sample(), say('Synthetic noise bursts · 12 s'))
+}
+$('#demo').click()
+
+LocaleUI.onChange(drawPlan)
+</script>
+  </body>
+</html>

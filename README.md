@@ -4,9 +4,13 @@
 
 **[Browse all ten tools](https://anlan666.github.io/anlan3422/)** · **[中文导航](https://anlan666.github.io/anlan3422/?lang=zh)**
 
-Try any demo with built-in data. For sensitive work, download a source ZIP, inspect the files and open `docs/index.html` offline. Each of these ten projects has a separate MIT license, tests and a Chinese guide.
+**[Download all 10 tools for offline use · 下载离线包](https://anlan666.github.io/anlan3422/downloads/local-tools-v1.0.0.zip)** · [SHA-256](docs/downloads/SHA256SUMS) · [Source revisions](sources.json)
 
-每个演示都有内置样例。处理敏感文件时，可先检查代码，再离线打开源码包中的 `docs/index.html`。
+Unzip, open `local-tools/index.html` and pick an example. Each file in `tools/` also runs on its own. GitHub and earlier projects need a connection. Inspect the sources before working on sensitive data.
+
+解压后打开 `local-tools/index.html`。也可以单独复制 `tools/` 内任意一个 HTML 文件，双击后用桌面浏览器离线打开。GitHub 和以往作品的链接需要联网。处理敏感文件前建议先核对源码。
+
+[![Ten independent tools available offline](docs/social.png)](https://anlan666.github.io/anlan3422/)
 
 ### Pick a starting point · 快速体验
 
@@ -66,5 +70,15 @@ The original work belongs to the respective upstream contributors. GitHub shows 
 [seed-vc](https://github.com/anlan666/seed-vc) · [bitflow-market-maker-public](https://github.com/anlan666/bitflow-market-maker-public) · [openagentforum](https://github.com/anlan666/openagentforum) · [x_gift_bot](https://github.com/anlan666/x_gift_bot)
 
 </details>
+
+### Rebuild the offline kit · 重建离线包
+
+The distribution in `docs/downloads` is generated from the commits listed in [sources.json](sources.json). Each tool includes its own MIT notice. This directory is also MIT licensed. Linked repositories keep their respective licenses.
+
+1. Clone each listed repository under a common directory. Its Git object database must include the listed revision. The builder reads those revisions without changing your worktrees.
+2. Review the scripts at those revisions. Use Python 3.10+, Git and Node.js 20+ to run `python3 scripts/build.py /path/to/clones` from this repository. No package install or network access is required during the build.
+3. Run `node --test` and `python3 scripts/build.py --check` to verify every embedded file, digest and revision. ZIP compression may differ between zlib versions. The unpacked files are compared individually.
+
+按 [sources.json](sources.json) 列出的提交准备好本地仓库，检查各项目的打包脚本后，用以上命令重建和校验。打包时不会改动各项目的工作分支。
 
 For a reproducible bug report, open an issue in the relevant tool with a small synthetic example. Please leave private files, credentials and real session logs out of public issues.

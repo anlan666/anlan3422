@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-MlxqHaR/kOPn98a9l7xE8KqoTaLzMqKOOTu+b4TJPT4=' 'sha256-Y9tZshiL8ziEbxYg0Wku20GCK9xa1yG4Xczr0T8GcpY=' 'sha256-GuX8OXAeQw1oaO0ivE/e0wYNKfz6SNtHATaYKpfcR0A='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>LoRA Shapecheck · Will this adapter fit?</title>
+    <meta
+      name="description"
+      content="Check PEFT LoRA A/B ranks and projection dimensions against local safetensors shards. Reads headers only, without PyTorch or a GPU."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiNmZmI3NjIiLz48cGF0aCBkPSJNNiA2aDIwdjZINnpNNiAxNGg2djEySDZ6TTE0IDE0aDEydjEySDE0eiIgZmlsbD0iIzEwMTYxNyIvPjwvc3ZnPgo=" type="image/svg+xml" />
+    <style>:root {
+  --bg: #20202e;
+  --accent: #ffb762;
+  --ink: #f2f5f6;
+  --panel: color-mix(in srgb, var(--bg) 94%, white);
+  --on: #101617;
+  --alert: #ff988c;
+  --positive: #80e9b1;
+  --scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+:root {
+  --round: 11px;
+}
+.inputs {
+  grid-template-columns: 1fr auto 1fr 0.85fr;
+  align-items: stretch;
+}
+.inputs h2 {
+  font: 600 1rem var(--mono);
+  overflow-wrap: anywhere;
+}
+.inputs .panel {
+  align-content: space-between;
+}
+.times {
+  align-self: center;
+  font: 26px var(--mono);
+  color: var(--accent);
+}
+#map {
+  background: linear-gradient(125deg, #29293c, #161721);
+}
+#cells {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+  max-height: 256px;
+  overflow: auto;
+  padding: 5px;
+}
+#cells button {
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 2px;
+  font: 600 0.77rem var(--mono);
+  border-radius: 6px;
+  background: #24433e;
+  border-color: #36685d;
+  color: #92e9bf;
+}
+#cells button.bad {
+  color: #ffd4ab;
+  background: #692e32;
+  border-color: #b76952;
+}
+#cells button:hover {
+  outline: 1px solid white;
+}
+#rows td:first-child {
+  font: 13px/1.55 var(--mono);
+  max-width: 330px;
+}
+#rows td:not(:first-child) {
+  white-space: nowrap;
+}
+#hint {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+#counts {
+  font-family: var(--mono);
+}
+@media (max-width: 760px) {
+  .inputs {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .inputs > .panel:last-child {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .inputs > .panel:last-child span,
+  .times {
+    display: none;
+  }
+  .inputs .panel {
+    gap: 10px;
+    padding: 12px;
+  }
+  .inputs button {
+    padding: 7px 9px;
+  }
+  #rows td:first-child {
+    min-width: 170px;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#ffb762" />
+          <path d="M6 6h20v6H6zM6 14h6v12H6zM14 14h12v12H14z" fill="#101617" /></svg
+        ><strong>LoRA Shapecheck</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/lora-shapecheck"
+          target="_blank"
+          rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Will this LoRA fit?</h1>
+          <p>
+            Test a linear adapter against a model before allocating VRAM. Only safetensors headers
+            enter the comparison.
+          </p>
+        </div>
+        <button id="sample">Reset to demo</button>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="stack">
+        <div class="grid inputs">
+          <section class="panel stack" id="adapter">
+            <span class="overline">01 / Adapter</span>
+            <h2 id="aName">Demo · PEFT LoRA</h2>
+            <button id="pickA">Choose adapter</button>
+          </section>
+          <div class="times" aria-hidden="true">×</div>
+          <section class="panel stack" id="model">
+            <span class="overline">02 / Base</span>
+            <h2 id="bName">Demo · grouped attention</h2>
+            <button id="pickB">Choose model shards</button>
+          </section>
+          <section class="panel stack">
+            <span class="overline">03 / Orientation</span
+            ><label><input type="checkbox" id="transpose" /> Fan-in, fan-out</label
+            ><button class="primary" id="download">Export findings</button>
+          </section>
+        </div>
+        <div class="bar">
+          <span id="mode" class="pill">Synthetic example</span
+          ><small
+            >Drop .safetensors or header JSON on either panel. Select all base shards
+            together.</small
+          >
+        </div>
+        <div id="result" class="stack">
+          <section class="panel stack" id="map">
+            <div class="bar">
+              <h2>Projection map</h2>
+              <span class="muted" id="counts"></span>
+            </div>
+            <div id="cells"></div>
+            <div class="bar">
+              <div class="row">
+                <span class="good">● Matched</span><span class="bad">● Review</span>
+              </div>
+              <small>Pick a tile to inspect one projection</small>
+            </div>
+          </section>
+          <section class="panel stack">
+            <div class="bar">
+              <h2>Shape report</h2>
+              <div class="row">
+                <input
+                  id="find"
+                  type="search"
+                  placeholder="Filter layer or issue"
+                  aria-label="Filter layer or issue"
+                /><label><input type="checkbox" id="only" checked /> Review only</label>
+              </div>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Adapter target</th>
+                    <th>A · B</th>
+                    <th>Expected</th>
+                    <th>Base</th>
+                    <th>Finding</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <button id="more">Show more</button>
+            <div class="bar">
+              <div id="hint"></div>
+              <button id="card">Save anonymous SVG</button>
+            </div>
+          </section>
+        </div>
+        <details class="panel">
+          <summary>What a match means</summary>
+          <p>
+            For A = [rank, in] and B = [out, rank], the base weight needs [out, in]. Fan-in, fan-out
+            swaps the expected axes. We check names and dimensions only. Adapter values,
+            architecture, tokenizer, quantization and model behavior remain unverified. No weights
+            are executed.
+          </p>
+        </details>
+      </div>
+    </main>
+    <footer>
+      <span>LoRA Shapecheck · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/lora-shapecheck/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/lora-shapecheck#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/lora-shapecheck/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const Shapecheck = (() => {
+  const size = {
+    BOOL: 1,
+    U8: 1,
+    I8: 1,
+    I16: 2,
+    U16: 2,
+    I32: 4,
+    U32: 4,
+    I64: 8,
+    U64: 8,
+    F16: 2,
+    BF16: 2,
+    F32: 4,
+    F64: 8,
+    F8_E5M2: 1,
+    F8_E4M3: 1,
+  }
+  const isIndex = (x) => Number.isSafeInteger(x) && x >= 0
+  function validate(header, length) {
+    if (!header || typeof header !== 'object' || Array.isArray(header))
+      throw Error('Expected a safetensors header object')
+    const ranges = []
+    const entries = new Map()
+    for (const [key, t] of Object.entries(header)) {
+      if (key === '__metadata__') continue
+      if (
+        !key ||
+        !Array.isArray(t?.shape) ||
+        !t.shape.every(isIndex) ||
+        typeof t.dtype !== 'string' ||
+        !t.dtype
+      )
+        throw Error('Invalid tensor descriptor: ' + key)
+      if (length !== undefined) {
+        const off = t.data_offsets
+        if (
+          !Array.isArray(off) ||
+          off.length !== 2 ||
+          !off.every(isIndex) ||
+          off[0] > off[1] ||
+          off[1] > length
+        )
+          throw Error('Invalid data offsets: ' + key)
+        const bytes = Object.hasOwn(size, t.dtype) ? size[t.dtype] : null
+        if (bytes !== null && off[1] - off[0] !== t.shape.reduce((v, x) => v * x, bytes))
+          throw Error('Byte count does not match shape: ' + key)
+        ranges.push(off)
+      }
+      entries.set(key, { shape: t.shape, dtype: t.dtype })
+    }
+    if (!entries.size) throw Error('No tensors. Provide weight shards, not an index.json file.')
+    if (length !== undefined) {
+      ranges.sort(([a, b], [c, d]) => a - c || b - d)
+      let cursor = 0
+      for (const [lo, hi] of ranges) {
+        if (lo !== cursor) throw Error('Gap or overlap in tensor data offsets')
+        cursor = hi
+      }
+      if (cursor !== length) throw Error('Unaccounted bytes after tensor data')
+    }
+    return entries
+  }
+  // Both the browser Blob and Node file adapter implement this range interface.
+  async function readHeader(total, read) {
+    if (!isIndex(total) || total < 10) throw Error('File is too small for a safetensors header')
+    const prefix = await read(0, 8)
+    if (prefix.byteLength !== 8) throw Error('Short length prefix')
+    const length = Number(new DataView(prefix.buffer, prefix.byteOffset, 8).getBigUint64(0, true))
+    if (length < 2 || length > 100000000 || length + 8 > total)
+      throw Error('Header exceeds file size or 100 MB limit')
+    const raw = await read(8, length)
+    if (raw.length !== length || raw[0] !== 123)
+      throw Error('Expected a UTF-8 header starting with {')
+    let data
+    try {
+      data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw))
+    } catch {
+      throw Error('Header is not valid UTF-8 JSON')
+    }
+    return validate(data, total - length - 8)
+  }
+  async function fromFile(blob) {
+    if (/\.json$/i.test(blob.name)) {
+      if (blob.size > 100000000) throw Error('Header JSON exceeds 100 MB')
+      return validate(JSON.parse(await blob.text()))
+    }
+    return readHeader(
+      blob.size,
+      async (offset, size) => new Uint8Array(await blob.slice(offset, offset + size).arrayBuffer()),
+    )
+  }
+  function combine(shards) {
+    const out = new Map()
+    for (const shard of shards)
+      for (const [k, v] of shard) {
+        if (out.has(k)) throw Error('Duplicate tensor across shards: ' + k)
+        out.set(k, v)
+      }
+    return out
+  }
+  function match(adapter, base, transpose = false) {
+    const groups = new Map(),
+      ignored = []
+    for (const [name, t] of adapter) {
+      const m = name.match(/^(.+)\.lora_(A|B|down|up)(?:\.([^.]+))?\.weight$/)
+      if (!m) {
+        ignored.push(name)
+        continue
+      }
+      const [, path, side, slot = ''] = m
+      const key = JSON.stringify([path, slot])
+      if (!groups.has(key)) groups.set(key, { path, slot })
+      const pair = groups.get(key),
+        which = /^(A|down)$/.test(side) ? 'A' : 'B'
+      if (pair[which]) throw Error('Multiple matrices for ' + which + ' in ' + path)
+      pair[which] = t
+    }
+    if (!groups.size)
+      throw Error(
+        'No supported LoRA pairs found. Expect .lora_A.weight and .lora_B.weight, or down/up.',
+      )
+    const rows = []
+    for (const { path, slot, A, B } of groups.values()) {
+      const candidates = [
+        ...new Set([path, path.replace(/^base_model\.model\./, '')].map((x) => x + '.weight')),
+      ].filter((k) => base.has(k))
+      const target = candidates.length === 1 ? candidates[0] : null
+      const baseShape = target ? base.get(target).shape : null
+      const reasons = []
+      const a = A?.shape,
+        b = B?.shape
+      let expected = null
+      if (!a || !b) reasons.push(a ? 'missing B' : 'missing A')
+      else if (a.length !== 2 || b.length !== 2 || a.includes(0) || b.includes(0))
+        reasons.push('expected non-empty linear matrices')
+      else {
+        if (a[0] !== b[1]) reasons.push('rank mismatch')
+        expected = transpose ? [a[1], b[0]] : [b[0], a[1]]
+      }
+      if (!candidates.length) reasons.push('base target absent')
+      else if (!target) reasons.push('ambiguous base name')
+      else if (baseShape.length !== 2) reasons.push('base is not a matrix')
+      else if (expected && expected.some((n, i) => n !== baseShape[i])) {
+        reasons.push(
+          expected[0] === baseShape[1] && expected[1] === baseShape[0]
+            ? 'reversed dimensions'
+            : 'shape mismatch',
+        )
+      }
+      rows.push({
+        path,
+        slot,
+        target,
+        a: a || null,
+        b: b || null,
+        rank: a?.[0] ?? null,
+        expected,
+        baseShape,
+        reasons,
+        ok: !reasons.length,
+      })
+    }
+    rows.sort(
+      (x, y) =>
+        Number(x.ok) - Number(y.ok) || x.path.localeCompare(y.path, 'en', { numeric: true }),
+    )
+    const ok = rows.filter((x) => x.ok).length
+    return {
+      matched: ok,
+      review: rows.length - ok,
+      targets: rows.length,
+      baseTensors: base.size,
+      transpose,
+      ignored,
+      rows,
+    }
+  }
+  function example() {
+    const adapter = {},
+      base = {}
+    const tensor = (...shape) => ({ shape, dtype: 'BF16' })
+    for (let i = 0; i < 8; i++)
+      for (const proj of ['q_proj', 'k_proj', 'v_proj', 'o_proj']) {
+        const key = `model.layers.${i}.self_attn.${proj}`,
+          name = 'base_model.model.' + key
+        const rank = i < 4 ? 8 : 16,
+          width = ['k_proj', 'v_proj'].includes(proj) ? 1024 : 4096
+        if (!(i === 3 && proj === 'o_proj')) base[key + '.weight'] = tensor(width, 4096)
+        adapter[name + '.lora_A.weight'] = tensor(rank, 4096)
+        if (!(i === 6 && proj === 'q_proj'))
+          adapter[name + '.lora_B.weight'] = tensor(
+            i === 1 && proj === 'k_proj' ? 2048 : width,
+            i === 4 && proj === 'v_proj' ? 8 : rank,
+          )
+      }
+    return { adapter, base }
+  }
+  function card(report) {
+    const rows = [...report.rows]
+      .sort((x, y) => x.path.localeCompare(y.path, 'en', { numeric: true }))
+      .slice(0, 64)
+    const height = 324 + Math.ceil(rows.length / 8) * 42
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="${height}" viewBox="0 0 1080 ${height}" role="img" aria-label="Projection compatibility summary"><rect width="1080" height="${height}" rx="22" fill="#20202e"/><g fill="#f9f7ff" font-family="ui-monospace,monospace"><text x="48" y="54" fill="#ffb762" font-size="18">LoRA SHAPECHECK    /    LINEAR PROJECTIONS</text><text x="48" y="115" font-size="39" font-weight="bold">${report.matched} matched</text><text x="483" y="115" font-size="39" fill="#ffa088" font-weight="bold">${report.review} to review</text><text x="48" y="161" font-size="16" fill="#c0bfd7">${report.targets} pairs · ${report.baseTensors} base tensors · ${report.ignored.length} skipped · ${report.transpose ? 'Fan-in × fan-out' : 'Output × input'}</text>`
+    rows.forEach((r, i) => {
+      const x = 48 + (i % 8) * 124,
+        y = 190 + Math.floor(i / 8) * 42
+      s += `<rect x="${x}" y="${y}" width="116" height="34" rx="6" fill="${r.ok ? '#295449' : '#8d4238'}"/><text x="${x + 58}" y="${y + 23}" text-anchor="middle" font-size="15" fill="${r.ok ? '#bafedb' : '#ffe3d2'}">${r.ok ? 'r' + r.rank : r.reasons[0] === 'rank mismatch' ? 'rank' : r.reasons[0] === 'base target absent' ? 'no base' : r.reasons[0].startsWith('missing') ? 'unpaired' : 'check'}</text>`
+    })
+    return (
+      s +
+      `<text x="48" y="${height - 74}" font-size="16" fill="#fbc78b">${report.targets > 64 ? 'First 64 targets · ' : ''}Green = rank · Red = review naming or dimensions</text><text x="48" y="${height - 37}" font-size="15" fill="#bbbacc">Header sizes only · No weights loaded · anlan666 / lora-shapecheck</text></g></svg>`
+    )
+  }
+  return { card, validate, readHeader, fromFile, combine, match, example }
+})()
+if (typeof module !== 'undefined') module.exports = Shapecheck
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    'Show more': '显示更多',
+    'Filter layer or issue': '搜索层名称或问题',
+    'Will this LoRA fit?': '这个 LoRA 能匹配底模吗？',
+    'Test a linear adapter against a model before allocating VRAM. Only safetensors headers enter the comparison.':
+      '分配显存前，先对照底模检查线性适配器。只读取 safetensors 文件头。',
+    'Reset to demo': '恢复示例',
+    '01 / Adapter': '01 / 适配器',
+    'Demo · PEFT LoRA': '示例 · PEFT LoRA',
+    'Choose adapter': '选择适配器',
+    '02 / Base': '02 / 底模',
+    'Demo · grouped attention': '示例 · 分组注意力',
+    'Choose model shards': '选择底模分片',
+    '03 / Orientation': '03 / 权重方向',
+    'Fan-in, fan-out': '交换输入与输出轴',
+    'Export findings': '导出检查结果',
+    'Synthetic example': '合成示例',
+    'Drop .safetensors or header JSON on either panel. Select all base shards together.':
+      '将 .safetensors 或文件头 JSON 拖到对应面板。底模有多个分片时请一次选全。',
+    'Projection map': '投影矩阵图',
+    '● Matched': '● 匹配',
+    '● Review': '● 需复核',
+    'Pick a tile to inspect one projection': '点选图块，检查对应的投影矩阵',
+    'Shape report': '维度检查报告',
+    'Review only': '仅看需复核项',
+    'Adapter target': '适配器目标',
+    Expected: '预期维度',
+    Base: '底模维度',
+    Finding: '结论',
+    'Save anonymous SVG': '保存匿名 SVG',
+    'What a match means': '匹配意味着什么？',
+    'For A = [rank, in] and B = [out, rank], the base weight needs [out, in]. Fan-in, fan-out swaps the expected axes. We check names and dimensions only. Adapter values, architecture, tokenizer, quantization and model behavior remain unverified. No weights are executed.':
+      '若 A 为 [秩, 输入]，B 为 [输出, 秩]，底模权重应为 [输出, 输入]。交换输入与输出轴会颠倒预期维度。这里只检查名称和维度，不执行权重，也不验证权重值、模型架构、分词器、量化方式或实际运行效果。',
+    'LoRA Shapecheck · MIT · No telemetry': 'LoRA Shapecheck · MIT · 无遥测',
+    'Reading headers only…': '正在读取文件头…',
+    'Waiting for adapter': '等待选择适配器',
+    'Waiting for model': '等待选择底模',
+    'Choose the other file to compare.': '请补齐另一组文件后再对比。',
+    'Local files': '本地文件',
+    'shape match': '维度匹配',
+    'missing B': '缺少 B',
+    'missing A': '缺少 A',
+    'expected non-empty linear matrices': '需要非空线性矩阵',
+    'rank mismatch': '秩不匹配',
+    'base target absent': '底模中找不到此目标',
+    'ambiguous base name': '底模名称匹配多项',
+    'base is not a matrix': '底模权重不是二维矩阵',
+    'reversed dimensions': '维度相反',
+    'shape mismatch': '维度不匹配',
+    'No findings match these filters.': '没有符合条件的结果。',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+const esc = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+
+const { validate, combine, fromFile, match, example } = Shapecheck
+let adapter,
+  base,
+  report,
+  mode = 'demo',
+  limit = 120,
+  seq = 0
+const dim = (x) => (x ? x.join(' × ') : '—')
+function reset() {
+  seq++
+  const demo = example()
+  adapter = validate(demo.adapter)
+  base = validate(demo.base)
+  mode = 'demo'
+  $('#aName').textContent = say('Demo · PEFT LoRA')
+  $('#bName').textContent = say('Demo · grouped attention')
+  $('#transpose').checked = false
+  notice()
+  render()
+}
+async function load(files, isAdapter) {
+  const job = ++seq
+  notice('Reading headers only…')
+  const shards = []
+  for (const file of files) shards.push(await fromFile(file))
+  if (job !== seq) return
+  const header = combine(shards)
+  if (mode === 'demo') {
+    adapter = base = null
+    mode = 'files'
+    $('#aName').textContent = say('Waiting for adapter')
+    $('#bName').textContent = say('Waiting for model')
+  }
+  if (isAdapter) {
+    adapter = header
+    $('#aName').textContent = files[0].name
+  } else {
+    base = header
+    $('#bName').textContent =
+      files.length === 1
+        ? files[0].name
+        : say(files.length + ' model shards', files.length + ' 个底模分片')
+  }
+  notice()
+  render()
+}
+function render() {
+  report = null
+  $('#download').disabled = true
+  $('#result').hidden = true
+  $('#mode').textContent = mode === 'demo' ? say('Synthetic example') : say('Local files')
+  $('#find').value = ''
+  limit = 120
+  if (!base || !adapter) {
+    notice('Choose the other file to compare.')
+    return
+  }
+  try {
+    report = match(adapter, base, $('#transpose').checked)
+  } catch (e) {
+    notice(e.message, true)
+    return
+  }
+  $('#download').disabled = false
+  $('#result').hidden = false
+  $('#only').checked = report.review > 0
+  drawReport()
+}
+function drawReport() {
+  $('#counts').textContent = say(
+    `${report.matched} matched · ${report.review} review · ${report.targets} targets`,
+    `${report.matched} 项匹配 · ${report.review} 项待复核 · 共 ${report.targets} 项`,
+  )
+  const tiles = [...report.rows].sort((a, b) =>
+    a.path.localeCompare(b.path, 'en', { numeric: true }),
+  )
+  $('#cells').innerHTML = tiles
+    .slice(0, 1024)
+    .map((r, i) => {
+      const layer = r.path.match(/\.(\d+)\./)?.[1] || ''
+      const title =
+        r.path + ' · ' + (r.reasons.map((reason) => say(reason)).join(', ') || say('shape match'))
+      const short = layer + ' ' + r.path.split('.').at(-1).replace('_proj', '').slice(0, 4)
+      return `<button class="${r.ok ? '' : 'bad'}" title="${esc(title)}" aria-label="${esc(title)}" data-i="${i}">${esc(short)}</button>`
+    })
+    .join('')
+  $('#cells').onclick = (e) => {
+    const i = e.target.dataset.i
+    if (i === undefined) return
+    $('#find').value = tiles[i].path
+    $('#only').checked = false
+    table()
+  }
+  $('#hint').textContent = say(
+    `${report.baseTensors} base tensors · ${report.ignored.length} unsupported or non-LoRA entries skipped. ${report.targets > 1024 ? 'Map shows the first 1,024 targets. ' : ''}The JSON includes full tensor names and all findings.`,
+    `底模共有 ${report.baseTensors} 个张量 · 已跳过 ${report.ignored.length} 条不支持或非 LoRA 的记录。${report.targets > 1024 ? '图中仅显示前 1024 项。' : ''}JSON 包含完整张量名称和全部检查结果。`,
+  )
+  table()
+}
+function table() {
+  if (!report) return
+  const q = $('#find').value.toLowerCase().trim()
+  const rows = report.rows.filter(
+    (x) =>
+      (!$('#only').checked || !x.ok) &&
+      [x.path, x.slot, ...x.reasons, ...x.reasons.map((reason) => say(reason))]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+  )
+  $('#rows').innerHTML =
+    rows
+      .slice(0, limit)
+      .map(
+        (x) =>
+          `<tr><td>${esc(x.path)}${x.slot ? ' [' + esc(x.slot) + ']' : ''}</td><td>${dim(x.a)}<br>${dim(x.b)}</td><td>${dim(x.expected)}</td><td>${dim(x.baseShape)}</td><td class="${x.ok ? 'good' : 'bad'}">${x.reasons.map((reason) => esc(say(reason))).join('<br>') || say('shape match')}</td></tr>`,
+      )
+      .join('') || `<tr><td colspan="5">${say('No findings match these filters.')}</td></tr>`
+  $('#more').hidden = rows.length <= limit
+}
+const accept = '.safetensors,.json'
+pick('#pickA', accept, (f) => load([f], true))
+pick('#pickB', accept, (fs) => load(fs, false), true)
+drop('#adapter', (f) => load([f], true))
+drop('#model', (fs) => load(fs, false), true)
+$('#sample').onclick = reset
+$('#transpose').onchange = render
+$('#only').onchange = $('#find').oninput = () => {
+  limit = 120
+  table()
+}
+$('#more').onclick = () => {
+  limit += 120
+  table()
+}
+$('#card').onclick = () => save('shape-map.svg', Shapecheck.card(report), 'image/svg+xml')
+$('#download').onclick = () => save('lora-shapes.json', JSON.stringify(report, null, 2))
+reset()
+
+LocaleUI.onChange(() => {
+  $('#mode').textContent = mode === 'demo' ? say('Synthetic example') : say('Local files')
+  if (mode === 'demo') {
+    $('#aName').textContent = say('Demo · PEFT LoRA')
+    $('#bName').textContent = say('Demo · grouped attention')
+  }
+  if (!adapter) $('#aName').textContent = say('Waiting for adapter')
+  if (!base) $('#bName').textContent = say('Waiting for model')
+  if (report) drawReport()
+})
+</script>
+  </body>
+</html>

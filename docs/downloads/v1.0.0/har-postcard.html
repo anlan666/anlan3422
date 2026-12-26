@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-6zOGnaUO3XCjfCaYb4qK9BDeAd9DuXMQcYehyvj7euA=' 'sha256-T+z6FWDe2CYkONuZOG/cKwxbMUyN9qrKpzQrK5So65A=' 'sha256-gnr8j/Va22odvW4lEmOcho84k0EskVmqCGj0F9Z9Wys='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>HAR Postcard · Share the timing</title>
+    <meta
+      name="description"
+      content="Turn a HAR into a shareable waterfall of timings and status codes. No URLs, cookies or payloads in the exported SVG or JSON."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiMwMDZjNjIiLz48cGF0aCBkPSJNNSA3aDl2NEg1ek0xMCAxNGgxMHY0SDEwek0xNiAyMWgxMXY0SDE2eiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPgo=" type="image/svg+xml" />
+    <style>:root {
+  --bg: #f3f6ee;
+  --accent: #006c62;
+  --ink: #202632;
+  --panel: #fff;
+  --on: #fff;
+  --alert: #ae2534;
+  --positive: #087449;
+  --scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+:root {
+  --round: 12px;
+}
+.split {
+  grid-template-columns: minmax(0, 1fr) 252px;
+  align-items: start;
+}
+#chart {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: #fff;
+  max-height: 840px;
+  line-height: 0;
+}
+#chart svg {
+  width: 100%;
+  height: auto;
+  min-width: 715px;
+  display: block;
+}
+#chart p {
+  padding: 52px;
+  line-height: 1.5;
+}
+.toolbar {
+  padding: 13px 17px;
+}
+aside h2:not(.explanation h2) {
+  font: 600 1.54rem var(--mono);
+  letter-spacing: -0.05em;
+  color: var(--accent);
+}
+.explanation {
+  background: #103a36;
+  color: #f2fff8;
+  font-size: 0.92rem;
+}
+.explanation small {
+  color: #bee1d5;
+}
+@media (max-width: 920px) {
+  .split {
+    grid-template-columns: 100%;
+  }
+  aside.stack {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 550px) {
+  aside.stack {
+    grid-template-columns: 1fr;
+  }
+  .toolbar .row {
+    width: 100%;
+  }
+  .toolbar button {
+    flex-grow: 1;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#006c62" />
+          <path d="M5 7h9v4H5zM10 14h10v4H10zM16 21h11v4H16z" fill="#fff" /></svg
+        ><strong>HAR Postcard</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/har-postcard"
+          target="_blank"
+          rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Share a waterfall without the URLs.</h1>
+          <p>
+            Drop a HAR file. Rebuild the timing chart from an allowlist and leave out headers,
+            credentials, bodies and hostnames.
+          </p>
+        </div>
+        <div class="row">
+          <button id="example">Example</button><button class="primary" id="open">Open HAR</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="stack">
+        <section class="bar panel toolbar">
+          <div class="row">
+            <select id="view" aria-label="Filter requests">
+              <option value="all">All requests</option>
+              <option value="slow">Slowest first</option>
+              <option value="bad">4xx and 5xx</option>
+              <option value="wait">Longest wait</option>
+            </select>
+            <label><input id="coarse" type="checkbox" /> Round to 50 ms + hide exact codes</label>
+          </div>
+          <div class="row">
+            <button id="json">Timing JSON</button
+            ><button class="primary" id="svg">Download SVG</button>
+          </div>
+        </section>
+        <div class="bar">
+          <div class="row">
+            <span id="mode" class="pill"></span><span id="stats" class="muted"></span>
+          </div>
+          <small>Timing and request order can still be distinctive.</small>
+        </div>
+        <section class="grid split">
+          <div id="chart"></div>
+          <aside class="stack">
+            <section class="panel stack">
+              <span class="overline">In this view</span>
+              <div>
+                <small>Last response</small>
+                <h2 id="end"></h2>
+              </div>
+              <div>
+                <small>Longest request</small>
+                <h2 id="slow"></h2>
+              </div>
+              <div>
+                <small>Sum of wait phases</small>
+                <h2 id="waitTime"></h2>
+              </div>
+            </section>
+            <section class="panel stack explanation">
+              <h2>Kept in the export</h2>
+              <p>
+                Relative start, phase lengths, fixed resource type, status, row number and local
+                host alias.
+              </p>
+              <p>
+                SVG includes up to 60 rows. JSON includes every row in the current view. Neither is
+                a HAR file.
+              </p>
+              <small>Hosts receive sequential labels per file. Never share the original HAR.</small>
+            </section>
+          </aside>
+        </section>
+        <details class="panel">
+          <summary>Inspect the first three exported rows</summary>
+          <pre id="preview"></pre>
+        </details>
+        <details class="panel">
+          <summary>How timings are interpreted</summary>
+          <p>
+            Unavailable phases are zero. TLS is already counted in connect. If phases exceed a
+            reported duration they shrink proportionally. Unexplained time is gray. Requests start
+            relative to the earliest valid entry. Peak counts overlapping half-open intervals.
+            Summed wait can exceed elapsed time.
+          </p>
+        </details>
+      </div>
+    </main>
+    <footer>
+      <span>HAR Postcard · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/har-postcard/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/har-postcard#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/har-postcard/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const Postcard = (() => {
+  const phases = ['blocked', 'dns', 'connect', 'send', 'wait', 'receive']
+  const colors = ['#a5b0bf', '#9766d9', '#478cee', '#c69135', '#eb8058', '#008775']
+  const valid = (n) => Number.isFinite(n) && n >= 0 && n <= 86400000
+  function kind(value) {
+    if (typeof value !== 'string') return 'other'
+    const m = value.split(';')[0].trim().toLowerCase()
+    if (m === 'text/html') return 'html'
+    if (m === 'text/css') return 'css'
+    if (m.includes('javascript') || m.includes('ecmascript')) return 'js'
+    if (m.includes('json')) return 'json'
+    if (m.startsWith('image/')) return 'image'
+    if (m.startsWith('font/') || m.includes('woff')) return 'font'
+    if (m.startsWith('audio/') || m.startsWith('video/')) return 'media'
+    return 'other'
+  }
+  function project(har, { coarse = false } = {}) {
+    const entries = har?.log?.entries
+    if (!Array.isArray(entries)) throw Error('Expected a HAR object with log.entries')
+    const rows = [],
+      hosts = new Map()
+    let skipped = 0,
+      adjusted = 0,
+      min = Infinity
+    for (const e of entries) {
+      const start = typeof e?.startedDateTime === 'string' ? Date.parse(e.startedDateTime) : NaN
+      if (!Number.isFinite(start)) {
+        skipped++
+        continue
+      }
+      const ts = e.timings || {}
+      const raw = phases.map((p) => (valid(ts[p]) ? ts[p] : 0))
+      const sum = raw.reduce((a, b) => a + b, 0)
+      const total = valid(e.time) ? e.time : sum
+      if (total > 86400000 || (!valid(e.time) && !phases.some((p) => valid(ts[p])))) {
+        skipped++
+        continue
+      }
+      let host = 'unparsed'
+      try {
+        const url = new URL(e.request?.url)
+        if (['https:', 'http:'].includes(url.protocol)) host = url.hostname
+      } catch {}
+      if (!hosts.has(host)) hosts.set(host, hosts.size + 1)
+      if (Math.abs(total - sum) > 1) adjusted++
+      // SSL is already in connect. Preserve unmeasured time as a separate gap.
+      const parts = raw.map((v) => (sum > total ? v * (total / sum) : v))
+      parts.push(Math.max(0, total - sum))
+      const status = e.response?.status,
+        code = Number.isInteger(status) && status >= 100 && status <= 599 ? status : 0
+      min = Math.min(min, start)
+      rows.push({
+        host: hosts.get(host),
+        start,
+        duration: total,
+        status: coarse && code ? Math.floor(code / 100) + 'xx' : code,
+        kind: kind(e.response?.content?.mimeType),
+        parts,
+      })
+    }
+    if (!rows.length) throw Error('No timed requests. Check startedDateTime, time and timings.')
+    rows.sort((a, b) => a.start - b.start)
+    const bucket = (n) => (coarse ? Math.round(n / 50) * 50 : Math.round(n * 1000) / 1000)
+    for (const [i, r] of rows.entries()) {
+      r.n = i + 1
+      r.start = bucket(r.start - min)
+      r.duration = bucket(r.duration)
+      let cursor = 0
+      r.parts = r.parts.map((d) => {
+        const at = cursor
+        cursor += d
+        return Math.round((bucket(cursor) - bucket(at)) * 1000) / 1000
+      })
+    }
+    return { coarse, rows, skipped, adjusted }
+  }
+  function stats(rows) {
+    let end = 0,
+      bad = 0,
+      wait = 0,
+      max = 0,
+      slowest = null
+    const edges = []
+    for (const r of rows) {
+      end = Math.max(end, r.start + r.duration)
+      if (/^[45]/.test(r.status)) bad++
+      wait += r.parts[4]
+      if (!slowest || r.duration > slowest.duration) slowest = r
+      if (r.duration > 0) edges.push([r.start, 1], [r.start + r.duration, -1])
+    }
+    edges.sort(([a, x], [b, y]) => a - b || x - y)
+    let count = 0
+    for (const [, delta] of edges) max = Math.max(max, (count += delta))
+    return { requests: rows.length, end, errors: bad, wait, peak: max, slowest: slowest?.n ?? null }
+  }
+  const ms = (n) => (n < 1000 ? +n.toFixed(1) + ' ms' : +(n / 1000).toFixed(2) + ' s')
+  function svg(rows, coarse = false) {
+    const show = rows.slice(0, 60),
+      s = stats(rows)
+    const height = 256 + show.length * 35,
+      scale = 650 / Math.max(1, s.end)
+    let out = `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HAR request timing waterfall" width="1080" height="${height}" viewBox="0 0 1080 ${height}"><rect width="1080" height="${height}" rx="18" fill="#ffffff"/><g font-family="ui-monospace,monospace" fill="#183c3b"><text x="34" y="46" font-size="20" font-weight="bold">HAR POSTCARD / ${coarse ? '50 MS BUCKETS' : 'RELATIVE TIME'}</text><text x="1046" y="46" font-size="17" text-anchor="end">${s.requests} requests · ${s.errors} HTTP errors · peak ${s.peak}</text>`
+    const legend = [...phases, 'unknown']
+    legend.forEach((v, i) => {
+      const x = 34 + i * 146
+      out += `<rect x="${x}" y="77" width="14" height="14" rx="3" fill="${colors[i] || '#d4dadd'}"/><text x="${x + 21}" y="89" font-size="16">${v}</text>`
+    })
+    out += '<text x="34" y="137" font-size="15" fill="#486966">#    HOST   TYPE   CODE</text>'
+    for (let i = 0; i <= 4; i++) {
+      const x = 295 + i * 162.5
+      out += `<path d="M${x} 150v${show.length * 35}" stroke="#dfe9e6"/><text x="${x}" y="137" font-size="14" text-anchor="middle">${ms((s.end * i) / 4)}</text>`
+    }
+    show.forEach((r, i) => {
+      const y = 158 + 35 * i
+      const color = /^[45]/.test(r.status) ? '#b42f29' : '#305856'
+      out += `<g font-size="15"><text x="34" y="${y + 15}">${r.n}</text><text x="83" y="${y + 15}">H${r.host}</text><text x="151" y="${y + 15}">${r.kind}</text><text x="222" y="${y + 15}" fill="${color}">${r.status || '—'}</text><text x="1048" y="${y + 15}" text-anchor="end">${ms(r.duration)}</text></g>`
+      let x = 295 + r.start * scale
+      if (!r.duration) out += `<path d="M${x} ${y}v18" stroke="#78918c" stroke-width="2"/>`
+      r.parts.forEach((part, j) => {
+        if (part > 0)
+          out += `<rect x="${x.toFixed(2)}" y="${y}" width="${Math.max(0.75, scale * part).toFixed(2)}" height="18" rx="2" fill="${colors[j] || '#d4dadd'}"/>`
+        x += part * scale
+      })
+    })
+    return (
+      out +
+      `<path d="M34 ${height - 70}h1012" stroke="#dfe9e6"/><text x="34" y="${height - 32}" font-size="15" fill="#486966">${show.length} of ${rows.length} shown · Relative to capture start · Host aliases only</text><text x="1046" y="${height - 32}" text-anchor="end" font-size="15" fill="#006c62">anlan666 / har-postcard</text></g></svg>`
+    )
+  }
+  function example() {
+    const fixture = [
+      [0, 0, 'text/html', 200, 220, 134, 62],
+      [390, 1, 'text/css', 200, 80, 91, 34],
+      [394, 1, 'text/javascript', 200, 0, 109, 268],
+      [441, 2, 'image/webp', 200, 140, 122, 330],
+      [520, 1, 'font/woff2', 200, 0, 83, 248],
+      [630, 2, 'image/avif', 200, 0, 102, 191],
+      [774, 3, 'application/json', 503, 104, 602, 25],
+      [860, 1, 'application/javascript', 200, 0, 85, 152],
+      [1540, 3, 'application/json', 200, 0, 244, 32],
+      [1825, 2, 'image/png', 200, 0, 106, 423],
+    ]
+    return {
+      log: {
+        version: '1.2',
+        creator: { name: 'Postcard', version: '1' },
+        entries: fixture.map(([start, h, mimeType, status, c, w, r], i) => ({
+          startedDateTime: new Date(Date.UTC(2026, 0, 1) + start).toISOString(),
+          time: c + w + r + 8,
+          request: { method: 'GET', url: `https://host${h}.example/item/${i}?demo=true` },
+          response: { status, content: { mimeType } },
+          timings: {
+            blocked: 4,
+            dns: c / 4,
+            connect: (3 * c) / 4,
+            ssl: c / 2,
+            send: 4,
+            wait: w,
+            receive: r,
+          },
+        })),
+      },
+    }
+  }
+  return { project, stats, ms, svg, phases, example }
+})()
+if (typeof module !== 'undefined') module.exports = Postcard
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    Example: '示例',
+    'Slowest first': '耗时最长优先',
+    'Filter requests': '筛选请求',
+    'Share a waterfall without the URLs.': '分享请求瀑布图，隐去网址。',
+    'Drop a HAR file. Rebuild the timing chart from an allowlist and leave out headers, credentials, bodies and hostnames.':
+      '拖入 HAR 文件，只用允许保留的字段重建耗时图，去掉请求头、凭据、正文和主机名。',
+    'Open HAR': '打开 HAR',
+    'All requests': '全部请求',
+    '4xx and 5xx': '4xx 和 5xx',
+    'Longest wait': '等待最长优先',
+    'Round to 50 ms + hide exact codes': '按 50 毫秒取整并隐藏精确状态码',
+    'Timing JSON': '耗时 JSON',
+    'Download SVG': '下载 SVG',
+    'Timing and request order can still be distinctive.': '时间特征和请求顺序仍可能具有辨识度。',
+    'In this view': '当前视图',
+    'Last response': '最后响应时间',
+    'Longest request': '最慢请求',
+    'Sum of wait phases': '等待时间之和',
+    'Kept in the export': '导出保留哪些内容？',
+    'Relative start, phase lengths, fixed resource type, status, row number and local host alias.':
+      '相对开始时间、各阶段耗时、固定资源类型、状态码、行号和文件内的主机代号。',
+    'SVG includes up to 60 rows. JSON includes every row in the current view. Neither is a HAR file.':
+      'SVG 最多显示 60 行。JSON 包含当前视图全部记录。两种输出均无法作为 HAR 文件导入。',
+    'Hosts receive sequential labels per file. Never share the original HAR.':
+      '每个文件按顺序给主机编号。请勿分享原始 HAR。',
+    'Inspect the first three exported rows': '预览导出的前 3 条记录',
+    'How timings are interpreted': '耗时如何计算？',
+    'Unavailable phases are zero. TLS is already counted in connect. If phases exceed a reported duration they shrink proportionally. Unexplained time is gray. Requests start relative to the earliest valid entry. Peak counts overlapping half-open intervals. Summed wait can exceed elapsed time.':
+      '未记录的阶段按 0 计算。TLS 已包含在连接时间中。若各阶段总和超出报告时长，将按比例缩短。灰色表示未归属时间。所有时间相对首个有效请求。并发峰值按左闭右开区间计算。等待时间之和可以超过总时长。',
+    'HAR Postcard · MIT · No telemetry': 'HAR Postcard · MIT · 无遥测',
+    'Synthetic example': '合成示例',
+    'Local capture': '本机记录',
+    'No matching requests.': '没有符合条件的请求。',
+    'Not valid HAR JSON. Use an uncompressed UTF-8 file.':
+      '无效的 HAR JSON。请使用未压缩的 UTF-8 文件。',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+async function readText(file, maxMiB = 32) {
+  if (file.size > maxMiB * 1048576) throw Error(`Choose a file under ${maxMiB} MiB.`)
+  return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+}
+
+const { project, stats, ms, svg, example } = Postcard
+let projected, rounded, items, isDemo
+function use(har, demo = false) {
+  const full = project(har),
+    coarse = project(har, { coarse: true })
+  projected = full
+  rounded = coarse
+  isDemo = demo
+  $('#view').value = 'all'
+  notice()
+  render()
+}
+function render() {
+  $('#mode').textContent = isDemo ? say('Synthetic example') : say('Local capture')
+  const masked = $('#coarse').checked,
+    r = masked ? rounded : projected
+  items = [...r.rows]
+  const mode = $('#view').value
+  if (mode === 'bad') items = items.filter((x) => /^[45]/.test(x.status))
+  if (mode === 'slow') items.sort((a, b) => b.duration - a.duration)
+  if (mode === 'wait') items.sort((a, b) => b.parts[4] - a.parts[4])
+  const s = stats(items)
+  $('#chart').innerHTML = items.length
+    ? svg(items, masked)
+    : `<p>${say('No matching requests.')}</p>`
+  $('#json').disabled = $('#svg').disabled = !items.length
+  $('#stats').textContent = say(
+    `${items.length} in view · ${r.skipped} skipped · ${r.adjusted} adjusted`,
+    `显示 ${items.length} 条 · 跳过 ${r.skipped} 条 · 已调整 ${r.adjusted} 条`,
+  )
+  $('#end').textContent = ms(s.end)
+  $('#slow').textContent = items.length
+    ? '#' + s.slowest + ' · ' + ms(items.find((x) => x.n === s.slowest).duration)
+    : '—'
+  $('#waitTime').textContent = ms(s.wait)
+  $('#preview').textContent = JSON.stringify(bundle(items.slice(0, 3)), null, 2)
+}
+const bundle = (rows) => ({
+  coarse: $('#coarse').checked,
+  phases: [...Postcard.phases, 'unknown'],
+  rows,
+})
+async function load(f) {
+  const text = await readText(f, 64)
+  let data
+  try {
+    data = JSON.parse(text)
+  } catch {
+    throw Error('Not valid HAR JSON. Use an uncompressed UTF-8 file.')
+  }
+  use(data)
+}
+pick('#open', '.har,.json', load)
+drop('main', load)
+$('#view').onchange = $('#coarse').onchange = render
+$('#example').onclick = () => use(example(), true)
+$('#svg').onclick = () => save('waterfall.svg', svg(items, $('#coarse').checked), 'image/svg+xml')
+$('#json').onclick = () => save('timings.json', JSON.stringify(bundle(items), null, 2))
+$('#example').click()
+
+LocaleUI.onChange(render)
+</script>
+  </body>
+</html>

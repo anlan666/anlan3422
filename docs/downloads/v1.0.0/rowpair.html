@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-HkEUn8HzDblP7nZoymf8qcC1tzn+x+1bCgOYohXbexU=' 'sha256-vJfJgOeU/okOuXFhkxHY1eloI9kn4yIZnAVq/iB9ZWc=' 'sha256-RINp/OxcMWYGnz9oUubtuBxBrPy7gNTcRcR6ZN1sy+g='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Rowpair · Reconcile two exports</title>
+    <meta
+      name="description"
+      content="Compare CSV exports by one or more key columns. Isolate ambiguous rows, inspect changed cells and export an audit trail offline."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiMyNjViYWYiLz48cGF0aCBkPSJNNSA2aDEwdjVINXpNMTcgNmgxMHY1SDE3ek01IDE0aDEwdjVINXpNMTcgMTRoNnY1aC02ek01IDIyaDEwdjVINXpNMTcgMjJoMTB2NUgxN3oiIGZpbGw9IiNmZmYiLz48L3N2Zz4K" type="image/svg+xml" />
+    <style>:root {
+  --bg: #f3f7fc;
+  --accent: #265baf;
+  --ink: #202632;
+  --panel: #fff;
+  --on: #fff;
+  --alert: #ae2534;
+  --positive: #087449;
+  --scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+:root {
+  --round: 12px;
+}
+.load {
+  border-top: 3px solid var(--accent);
+}
+.load:last-child {
+  border-color: #068569;
+}
+.load h2 {
+  margin-block: 6px;
+  font: 600 1rem var(--mono);
+}
+#keys label,
+#ignore label {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: var(--mono);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#keys label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+#ignore {
+  margin-top: 12px;
+}
+summary {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.metrics div:nth-child(4) b {
+  color: var(--alert);
+}
+.conflict,
+.removed {
+  color: #a62e38;
+  background: #fff0ec;
+}
+.added {
+  color: #08795e;
+  background: #e6f8f0;
+}
+#columns {
+  overflow-wrap: anywhere;
+}
+#list td {
+  min-width: 105px;
+  max-width: 370px;
+}
+#list td:nth-child(n + 4) {
+  min-width: 150px;
+}
+#list .prior {
+  color: #8c3331;
+  background: #fff1ed;
+}
+#list .next {
+  color: #07644c;
+  background: #e8faf4;
+}
+#list code {
+  white-space: pre-wrap;
+}
+#list pre {
+  font-size: 0.78rem;
+  max-height: 210px;
+  min-width: 180px;
+}
+#list details {
+  max-width: 300px;
+}
+@media (max-width: 750px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .load {
+    padding: 12px;
+  }
+  .load h2 {
+    font-size: 0.85rem;
+  }
+  .metrics > div {
+    padding: 10px;
+  }
+  #filter,
+  #find {
+    max-width: 100%;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#265baf" />
+          <path
+            d="M5 6h10v5H5zM17 6h10v5H17zM5 14h10v5H5zM17 14h6v5h-6zM5 22h10v5H5zM17 22h10v5H17z"
+            fill="#fff"
+          /></svg
+        ><strong>Rowpair</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a class="btn" href="https://github.com/anlan666/rowpair" target="_blank" rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>New order. Same rows?</h1>
+          <p>
+            Compare CSV or TSV exports by key. Inspect changed cells and keep ambiguous matches
+            separate.
+          </p>
+        </div>
+        <div class="row">
+          <button id="demo">Example</button><button id="swap">Swap files</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="stack">
+        <div class="two">
+          <section class="bar panel load" id="before">
+            <div>
+              <span class="overline">A / Before</span>
+              <h2 id="nameA"></h2>
+              <small id="sizeA"></small>
+            </div>
+            <button id="openA">Open A</button>
+          </section>
+          <section class="bar panel load" id="after">
+            <div>
+              <span class="overline">B / After</span>
+              <h2 id="nameB"></h2>
+              <small id="sizeB"></small>
+            </div>
+            <button id="openB">Open B</button>
+          </section>
+        </div>
+        <div id="pair" class="stack">
+          <section class="stack panel settings">
+            <div class="bar">
+              <h2>Match by</h2>
+              <label><input type="checkbox" id="trim" /> Trim key whitespace</label>
+            </div>
+            <div id="keys" class="row"></div>
+            <details>
+              <summary>Ignore values in selected columns</summary>
+              <div id="ignore" class="row"></div>
+            </details>
+          </section>
+          <div id="report" class="stack">
+            <div class="metrics" id="summary"></div>
+            <section class="panel stack">
+              <div class="bar">
+                <h2>Differences</h2>
+                <div class="row">
+                  <select id="filter" aria-label="Filter changes">
+                    <option value="">All findings</option>
+                    <option value="conflict">Conflicts</option>
+                    <option value="changed">Changed</option>
+                    <option value="removed">Removed</option>
+                    <option value="added">Added</option></select
+                  ><input
+                    id="find"
+                    type="search"
+                    placeholder="Key or value"
+                    aria-label="Search differences"
+                  />
+                </div>
+              </div>
+              <p id="columns" class="muted"></p>
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>State</th>
+                      <th>Key</th>
+                      <th>Column / reason</th>
+                      <th>Before</th>
+                      <th>After</th>
+                    </tr>
+                  </thead>
+                  <tbody id="list"></tbody>
+                </table>
+              </div>
+              <button id="more">More rows</button>
+              <div class="bar">
+                <span id="counts" class="muted"></span>
+                <div class="row">
+                  <button id="json">Full JSON</button
+                  ><button id="csv" class="primary">Audit CSV</button>
+                </div>
+              </div>
+            </section>
+            <p class="muted">
+              Downloads include every difference, even when filtered. Full records may contain
+              ignored fields. CSV prefixes formula-like cells with an apostrophe. Use JSON for exact
+              text.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <span>Rowpair · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/rowpair/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/rowpair#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/rowpair/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const Rowpair = (() => {
+  function delimiter(text) {
+    const counts = new Map([
+      [',', 0],
+      ['\t', 0],
+      [';', 0],
+    ])
+    let quoted = false
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i]
+      if (c === '"') {
+        if (quoted && text[i + 1] === '"') i++
+        else quoted = !quoted
+      } else if (!quoted) {
+        if (c === '\r' || c === '\n') break
+        if (counts.has(c)) counts.set(c, counts.get(c) + 1)
+      }
+    }
+    return [...counts].sort((a, b) => b[1] - a[1])[0][0]
+  }
+  function parse(text, sep) {
+    text = text.replace(/^\uFEFF/, '')
+    sep = sep || delimiter(text)
+    if (![',', ';', '\t'].includes(sep)) throw Error('Use a comma, semicolon or tab separator')
+    let header = null,
+      row = [],
+      value = '',
+      quoted = false,
+      closed = false,
+      started = false,
+      line = 1,
+      start = 1
+    const rows = []
+    function field() {
+      row.push(value)
+      value = ''
+      closed = false
+    }
+    function record() {
+      field()
+      if (started || row.length !== 1 || row[0] !== '') {
+        if (!header) {
+          if (row.some((v) => !v.trim()) || new Set(row).size !== row.length)
+            throw Error('Column names must be nonempty and unique.')
+          header = row
+        } else {
+          if (row.length !== header.length)
+            throw Error(`Line ${start}: expected ${header.length} columns, got ${row.length}.`)
+          rows.push({ line: start, values: row })
+        }
+      }
+      row = []
+      started = false
+    }
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i]
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') {
+            value += '"'
+            i++
+          } else {
+            quoted = false
+            closed = true
+          }
+        } else {
+          if (c === '\n' || (c === '\r' && text[i + 1] !== '\n')) line++
+          value += c
+        }
+        continue
+      }
+      if (c === sep) {
+        started = true
+        field()
+      } else if (c === '\r' || c === '\n') {
+        record()
+        if (c === '\r' && text[i + 1] === '\n') i++
+        start = ++line
+      } else if (closed) throw Error(`Unexpected character after closing quote at line ${line}.`)
+      else if (c === '"') {
+        if (value) throw Error(`Unexpected quote at line ${line}.`)
+        quoted = true
+        started = true
+      } else {
+        value += c
+        started = true
+      }
+    }
+    if (quoted) throw Error(`Unclosed quoted field beginning in record at line ${start}.`)
+    if (started || row.length || closed) record()
+    if (!header) throw Error('No header row found.')
+    return { header, rows, sep }
+  }
+  function compare(a, b, keys, { trim = false, ignore = [] } = {}) {
+    const left = new Map(a.header.map((v, i) => [v, i])),
+      right = new Map(b.header.map((v, i) => [v, i]))
+    if (
+      !keys.length ||
+      new Set(keys).size !== keys.length ||
+      keys.some((k) => !left.has(k) || !right.has(k))
+    )
+      throw Error('Select one or more distinct key columns that appear in both files.')
+    const common = a.header.filter((x) => right.has(x))
+    if (ignore.some((x) => !common.includes(x) || keys.includes(x)))
+      throw Error('Ignored columns must be shared, non-key columns.')
+    const compareCols = common.filter((c) => !keys.includes(c) && !ignore.includes(c))
+    const addedCols = b.header.filter((k) => !left.has(k)),
+      removedCols = a.header.filter((k) => !right.has(k))
+    const groups = new Map()
+    const rows = [],
+      totals = { changed: 0, added: 0, removed: 0, conflict: 0, same: 0, cells: 0 }
+    function index(input, cols, side) {
+      for (const row of input.rows) {
+        const key = keys.map((k) => row.values[cols.get(k)]).map((x) => (trim ? x.trim() : x))
+        const blank = key.some((x) => !x.trim())
+        const id = blank ? side + ':' + row.line : JSON.stringify(key)
+        if (!groups.has(id)) groups.set(id, { key, blank, before: [], after: [] })
+        groups.get(id)[side].push(row)
+      }
+    }
+    index(a, left, 'before')
+    index(b, right, 'after')
+    for (const { key, blank, before, after } of groups.values()) {
+      const x = before[0],
+        y = after[0],
+        fields = []
+      let state = 'same',
+        why = ''
+      if (blank || before.length > 1 || after.length > 1) {
+        state = 'conflict'
+        why = blank ? 'empty key' : 'duplicate key'
+      } else if (!x) state = 'added'
+      else if (!y) state = 'removed'
+      else {
+        for (const column of compareCols) {
+          const from = x.values[left.get(column)],
+            to = y.values[right.get(column)]
+          if (from !== to) fields.push({ column, from, to })
+        }
+        if (fields.length) {
+          state = 'changed'
+          totals.cells += fields.length
+        }
+      }
+      totals[state]++
+      if (state !== 'same') rows.push({ key, state, why, fields, before, after })
+    }
+    return {
+      keys,
+      trim,
+      ignore,
+      columns: { added: addedCols, removed: removedCols, before: a.header, after: b.header },
+      totals,
+      rows,
+    }
+  }
+  function changed(r) {
+    return !!(r.rows.length || r.columns.added.length || r.columns.removed.length)
+  }
+  // Spreadsheet programs may interpret text as formulas. JSON keeps original strings.
+  function escapeCell(value) {
+    const s = String(value)
+    const prefix = /^[\s\uFEFF]*[=+\-@＝＋－＠]|^[\t\n\r]/u.test(s) ? "'" : ''
+    return '"' + prefix + s.replace(/"/g, '""') + '"'
+  }
+  function audit(r) {
+    const lines = [
+      ['kind', 'key_json', 'before_line', 'after_line', 'column', 'before', 'after', 'note'],
+    ]
+    for (const col of r.columns.added) lines.push(['column added', '', '', '', col, '', '', ''])
+    for (const col of r.columns.removed) lines.push(['column removed', '', '', '', col, '', '', ''])
+    for (const row of r.rows) {
+      const key = JSON.stringify(row.key)
+      if (row.state === 'changed') {
+        for (const f of row.fields)
+          lines.push([
+            row.state,
+            key,
+            row.before[0].line,
+            row.after[0].line,
+            f.column,
+            f.from,
+            f.to,
+            '',
+          ])
+        continue
+      }
+      for (const side of ['before', 'after']) {
+        for (const value of row[side]) {
+          const obj = Object.fromEntries(r.columns[side].map((c, i) => [c, value.values[i]]))
+          const data = JSON.stringify(obj),
+            left = side === 'before'
+          lines.push([
+            row.state,
+            key,
+            left ? value.line : '',
+            left ? '' : value.line,
+            '',
+            left ? data : '',
+            left ? '' : data,
+            row.why,
+          ])
+        }
+      }
+    }
+    return lines.map((row) => row.map(escapeCell).join(',')).join('\r\n') + '\r\n'
+  }
+  const exampleA =
+    'order,sku,item,qty,status\n001,P2,Notebook,3,packed\n002,B1,"Pen, blue",2,packed\n003,T3,Tape,1,held\n004,D5,Diary,1,packed\n005,K1,Clip,6,packed\n005,K1,Clip,4,held\n006,T4,Label,2,held\n'
+  const exampleB =
+    'order,sku,item,qty,status\n004,D5,Diary,1,packed\n002,B1,"Pen, blue",5,shipped\n001,P2,Notebook,3,shipped\n005,K1,Clip,4,held\n007,R7,Ruler,4,packed\n006,T4,Label,2,held\n'
+  return { delimiter, parse, compare, changed, audit, escapeCell, exampleA, exampleB }
+})()
+if (typeof module !== 'undefined') module.exports = Rowpair
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    Example: '示例',
+    'All findings': '全部问题',
+    'Filter changes': '筛选变化',
+    'Search differences': '搜索差异',
+    'Key or value': '键或值',
+    'New order. Same rows?': '表格换了顺序，内容变了吗？',
+    'Compare CSV or TSV exports by key. Inspect changed cells and keep ambiguous matches separate.':
+      '按主键对比 CSV 或 TSV 文件。查看单元格变化，将无法唯一匹配的行单独列出。',
+    'Swap files': '互换文件',
+    'A / Before': 'A / 变更前',
+    'Open A': '打开 A',
+    'B / After': 'B / 变更后',
+    'Open B': '打开 B',
+    'Match by': '按哪些列匹配',
+    'Trim key whitespace': '忽略键两端空白',
+    'Ignore values in selected columns': '忽略所选列的值',
+    Differences: '差异',
+    Conflicts: '冲突',
+    Changed: '已修改',
+    Removed: '已删除',
+    Added: '已新增',
+    State: '状态',
+    Key: '键',
+    'Column / reason': '列或原因',
+    Before: '变更前',
+    After: '变更后',
+    'More rows': '更多行',
+    'Full JSON': '完整 JSON',
+    'Audit CSV': '核对 CSV',
+    'Downloads include every difference, even when filtered. Full records may contain ignored fields. CSV prefixes formula-like cells with an apostrophe. Use JSON for exact text.':
+      '下载包含筛选前的全部差异。完整记录可能包含被忽略的字段。CSV 会在看起来像公式的单元格前加单引号。要保留精确文本，请用 JSON。',
+    'Rowpair · MIT · No telemetry': 'Rowpair · MIT · 无遥测',
+    'Drop a file': '拖入文件',
+    'Select the other file to compare.': '请选择另一份文件进行比较。',
+    'No other shared columns.': '没有其他共有列。',
+    'Choose the column or columns identifying one record.': '请选择一列或多列作为主键。',
+    'No shared header names found.': '两份文件没有同名列。',
+    Same: '未变',
+    changed: '已修改',
+    added: '已新增',
+    removed: '已删除',
+    conflict: '冲突',
+    'empty key': '空键',
+    'duplicate key': '重复键',
+    'whole row': '整行',
+    'No row differences in this view.': '当前筛选条件下没有差异。',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
+const esc = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+const metric = (title, value) => `<div><small>${esc(say(title))}</small><b>${esc(value)}</b></div>`
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+async function readText(file, maxMiB = 32) {
+  if (file.size > maxMiB * 1048576) throw Error(`Choose a file under ${maxMiB} MiB.`)
+  return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+}
+
+const R = Rowpair
+let pair = [],
+  example = true,
+  common = [],
+  report,
+  cap = 100
+const checked = (selector) => $$(selector + ' input:checked').map((x) => common[Number(x.value)])
+const choice = (col, i, selected) =>
+  `<label><input type="checkbox" value="${i}" ${selected ? 'checked' : ''}>${esc(col)}</label>`
+function setup(keys = []) {
+  $('#swap').disabled = $('#pair').hidden = !(pair[0] && pair[1])
+  fileLabels()
+  if (!pair[0] || !pair[1]) {
+    notice('Select the other file to compare.')
+    return
+  }
+  common = pair[0].header.filter((k) => pair[1].header.includes(k))
+  $('#keys').innerHTML = common.map((c, i) => choice(c, i, keys.includes(c))).join('')
+  $('#ignore').innerHTML = ''
+  $('#filter').value = $('#find').value = ''
+  compare()
+}
+function compare() {
+  const keys = checked('#keys'),
+    ignored = checked('#ignore').filter((k) => !keys.includes(k))
+  $('#ignore').innerHTML =
+    common.map((c, i) => (keys.includes(c) ? '' : choice(c, i, ignored.includes(c)))).join('') ||
+    `<small>${say('No other shared columns.')}</small>`
+  $('#report').hidden = true
+  if (!keys.length) {
+    notice(
+      common.length
+        ? 'Choose the column or columns identifying one record.'
+        : 'No shared header names found.',
+      !common.length,
+    )
+    return
+  }
+  try {
+    report = R.compare(pair[0], pair[1], keys, { trim: $('#trim').checked, ignore: ignored })
+    summaryLabels()
+    $('#report').hidden = false
+    cap = 100
+    notice()
+    render()
+  } catch (e) {
+    notice(e.message, true)
+  }
+}
+function records(row, side) {
+  const list = row[side]
+  if (!list.length) return '—'
+  const expand = list.map((rec) => ({
+    line: rec.line,
+    values: Object.fromEntries(report.columns[side].map((k, i) => [k, rec.values[i]])),
+  }))
+  const text = JSON.stringify(expand.slice(0, 20), null, 2)
+  return `<details><summary>${list.length} ${say('row(s)', '行')} · L${list[0].line}</summary><pre>${esc(text.slice(0, 5000))}${list.length > 20 || text.length > 5000 ? '…' : ''}</pre></details>`
+}
+function render() {
+  if (!report) return
+  const q = $('#find').value.toLowerCase(),
+    filter = $('#filter').value
+  const rows = report.rows.filter(
+    (x) => (!filter || filter === x.state) && (!q || JSON.stringify(x).toLowerCase().includes(q)),
+  )
+  const cell = (v) => `<code>${esc(JSON.stringify(v))}</code>`
+  $('#list').innerHTML =
+    rows
+      .slice(0, cap)
+      .map((x) => {
+        const header = `<td><span class="pill ${x.state}">${say(x.state)}</span></td><td>${cell(x.key)}</td>`
+        if (x.state === 'changed')
+          return x.fields
+            .map(
+              (f) =>
+                `<tr>${header}<td>${esc(f.column)}</td><td class="prior">${cell(f.from)}</td><td class="next">${cell(f.to)}</td></tr>`,
+            )
+            .join('')
+        return `<tr>${header}<td>${say(x.why || 'whole row')}</td><td>${records(x, 'before')}</td><td>${records(x, 'after')}</td></tr>`
+      })
+      .join('') || `<tr><td colspan="5">${say('No row differences in this view.')}</td></tr>`
+  $('#more').hidden = cap >= rows.length
+  $('#counts').textContent = say(
+    `${Math.min(cap, rows.length)} of ${rows.length} finding groups · ${report.totals.conflict} unresolved in total`,
+    `显示 ${Math.min(cap, rows.length)} / ${rows.length} 组结果 · 共 ${report.totals.conflict} 组未解决的冲突`,
+  )
+}
+async function load(file, i) {
+  const table = { name: file.name, ...R.parse(await readText(file, 20)) }
+  if (example) {
+    pair = []
+    example = false
+    $('#trim').checked = false
+  }
+  pair[i] = table
+  setup()
+}
+for (const [id, zone, i] of [
+  ['#openA', '#before', 0],
+  ['#openB', '#after', 1],
+]) {
+  pick(id, '.csv,.tsv,.txt', (f) => load(f, i))
+  drop(zone, (f) => load(f, i))
+}
+$('#keys').onchange = $('#ignore').onchange = $('#trim').onchange = compare
+$('#demo').onclick = () => {
+  pair = [
+    { name: 'monday.csv · demo', ...R.parse(R.exampleA) },
+    { name: 'friday.csv · demo', ...R.parse(R.exampleB) },
+  ]
+  example = true
+  $('#trim').checked = false
+  setup(['order', 'sku'])
+}
+$('#swap').onclick = () => {
+  pair.reverse()
+  compareSwap()
+}
+function compareSwap() {
+  const selected = checked('#keys'),
+    ignore = checked('#ignore')
+  setup(selected)
+  for (const box of $$('#ignore input')) box.checked = ignore.includes(common[box.value])
+  compare()
+}
+$('#find').oninput = $('#filter').onchange = () => {
+  cap = 100
+  render()
+}
+$('#more').onclick = () => {
+  cap += 100
+  render()
+}
+$('#csv').onclick = () => save('audit.csv', '\uFEFF' + R.audit(report), 'text/csv;charset=utf-8')
+$('#json').onclick = () => save('differences.json', JSON.stringify(report, null, 2))
+$('#demo').click()
+
+function fileLabels() {
+  for (const [i, id] of ['A', 'B'].entries()) {
+    const item = pair[i]
+    $('#name' + id).textContent = item?.name || say('Drop a file')
+    $('#size' + id).textContent = item
+      ? say(
+          `${item.rows.length} records · ${item.header.length} columns · ${item.sep === '\t' ? 'tab' : item.sep === ';' ? 'semicolon' : 'comma'}`,
+          `${item.rows.length} 行 · ${item.header.length} 列 · ${item.sep === '\t' ? '制表符' : item.sep === ';' ? '分号' : '逗号'}分隔`,
+        )
+      : 'UTF-8 CSV / TSV'
+  }
+}
+
+function summaryLabels() {
+  const { totals: t, columns: c } = report
+  $('#summary').innerHTML = [
+    ['Changed', t.changed],
+    ['Added', t.added],
+    ['Removed', t.removed],
+    ['Conflicts', t.conflict],
+    ['Same', t.same],
+  ]
+    .map((x) => metric(...x))
+    .join('')
+  $('#columns').textContent = say(
+    `${t.cells} changed cells · ${c.added.length ? 'Added columns: ' + c.added.join(', ') : 'No added columns'} · ${c.removed.length ? 'Removed columns: ' + c.removed.join(', ') : 'No removed columns'}`,
+    `${t.cells} 个单元格改变 · ${c.added.length ? '新增列 ' + c.added.join('、') : '无新增列'} · ${c.removed.length ? '删除列 ' + c.removed.join('、') : '无删除列'}`,
+  )
+}
+
+LocaleUI.onChange(() => {
+  fileLabels()
+  if (!report || $('#report').hidden || $('#pair').hidden) return
+  summaryLabels()
+  render()
+})
+</script>
+  </body>
+</html>

@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-u2DYQqyRwDtrjrDVjwYMRroojQa82M5a7AimFWD4mW4=' 'sha256-OrVGzJm/9n0pestrUkT4ctfjXwiEFj7/C5p3iOaRUXE=' 'sha256-7nh/i9I196yUnTnyyez+DwinQjEp8uYPG2SegL/NMrM='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>MCP SchemaDiff · Review a tool contract</title>
+    <meta
+      name="description"
+      content="Review breaking changes in MCP tools/list snapshots. Nested input rules, output drift and annotation changes in a browser or CI."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiM2ODQyYzIiLz48cGF0aCBkPSJNNSA3aDEwdjRINXpNNSAxNGgxNnY0SDV6TTUgMjFoMTB2NEg1ek0yMiA2aDN2NmgtM3pNMjIgMjBoM3Y2aC0zeiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPgo=" type="image/svg+xml" />
+    <style>:root {
+  --bg: #f3f0fa;
+  --accent: #6842c2;
+  --ink: #202632;
+  --panel: #fff;
+  --on: #fff;
+  --alert: #ae2534;
+  --positive: #087449;
+  --scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+:root {
+  --round: 10px;
+}
+.two .panel {
+  gap: 8px;
+  padding: 14px;
+}
+.two label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.two b {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 6px;
+}
+textarea {
+  background: #fbfaff;
+  padding: 10px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+#results {
+  margin-block: 18px;
+}
+.review {
+  grid-template-columns: 1.4fr 1fr;
+  align-items: start;
+}
+#totals div:first-child b {
+  color: var(--alert);
+}
+#list {
+  display: grid;
+  gap: 6px;
+  max-height: 560px;
+  overflow: auto;
+}
+#list button {
+  padding: 14px 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#list small {
+  flex-basis: 100%;
+  font-weight: 400;
+}
+.breaking {
+  background: #ffe9ea;
+  color: #9c2336;
+}
+.review-tag {
+  background: #fff0ce;
+  color: #7a4b00;
+}
+.info {
+  background: #e0f1ff;
+  color: #265071;
+}
+#snippet pre {
+  margin: 5px 0;
+  padding: 12px;
+  max-height: 280px;
+}
+#snippet > div:first-child pre {
+  background: #fff0f0;
+}
+#snippet > div:last-child pre {
+  background: #edfaf2;
+}
+aside code,
+aside h2 {
+  overflow-wrap: anywhere;
+}
+#path {
+  font-size: 0.88rem;
+}
+@media (max-width: 760px) {
+  .review {
+    grid-template-columns: 100%;
+  }
+  textarea {
+    height: 110px;
+  }
+  #list {
+    max-height: 290px;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#6842c2" />
+          <path
+            d="M5 7h10v4H5zM5 14h16v4H5zM5 21h10v4H5zM22 6h3v6h-3zM22 20h3v6h-3z"
+            fill="#fff"
+          /></svg
+        ><strong>MCP SchemaDiff</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/mcp-schemadiff"
+          target="_blank"
+          rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Can old clients still call?</h1>
+          <p>
+            Compare two MCP <code>tools/list</code> snapshots. Inspect exactly what changed before
+            deploying a new server.
+          </p>
+        </div>
+        <div class="row">
+          <button id="demo">Example</button
+          ><button id="swap" aria-label="Swap snapshots">A ⇄ B</button
+          ><button class="primary" id="run">Compare</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <section class="two">
+        <div id="old" class="stack panel">
+          <div class="bar">
+            <label for="before"><b>A</b> Baseline</label><button id="fileA">Load JSON</button>
+          </div>
+          <textarea id="before" spellcheck="false" rows="6"></textarea>
+        </div>
+        <div id="new" class="stack panel">
+          <div class="bar">
+            <label for="after"><b>B</b> Candidate</label><button id="fileB">Load JSON</button>
+          </div>
+          <textarea id="after" spellcheck="false" rows="6"></textarea>
+        </div>
+      </section>
+      <section class="stack" id="results">
+        <div class="metrics" id="totals"></div>
+        <div class="grid review">
+          <section class="stack panel">
+            <div class="bar">
+              <h2>Change set</h2>
+              <select id="severity" aria-label="Filter by severity">
+                <option value="">All findings</option>
+                <option value="breaking">Breaking</option>
+                <option value="review">Review</option>
+                <option value="info">Info</option>
+              </select>
+            </div>
+            <div id="list"></div>
+            <button id="more">Show more</button>
+          </section>
+          <aside class="panel stack">
+            <span class="overline">Inspection</span>
+            <h2 id="tool"></h2>
+            <code id="path"></code>
+            <div id="snippet" class="stack"></div>
+            <div class="row">
+              <button id="md">Save Markdown</button><button id="json">Save JSON</button>
+            </div>
+          </aside>
+        </div>
+        <p class="muted" id="size"></p>
+      </section>
+      <details class="panel">
+        <summary>How to use these findings</summary>
+        <p>
+          Breaking identifies common input restrictions and removed tools. Review covers uncertain
+          compatibility, output changes and behavior hints. Info covers additions, relaxations and
+          documentation. Always review agent behavior separately. This tool does not call an MCP
+          server or resolve schema references.
+        </p>
+      </details>
+    </main>
+    <footer>
+      <span>MCP SchemaDiff · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/mcp-schemadiff/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/mcp-schemadiff#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/mcp-schemadiff/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const SchemaDiff = (() => {
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
+  const object = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
+  const ptr = (k) => String(k).replace(/~/g, '~0').replace(/\//g, '~1')
+  const levels = ['breaking', 'review', 'info']
+  function canonical(x) {
+    if (Array.isArray(x)) return '[' + x.map(canonical).join(',') + ']'
+    if (object(x))
+      return (
+        '{' +
+        Object.keys(x)
+          .sort()
+          .map((k) => JSON.stringify(k) + ':' + canonical(x[k]))
+          .join(',') +
+        '}'
+      )
+    return JSON.stringify(x)
+  }
+  const same = (a, b) => canonical(a) === canonical(b)
+  const diff = (a, b) => [...a].filter((x) => !b.has(x))
+  const union = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()
+  const types = (x) => new Set(Array.isArray(x) ? x : [x])
+  function collect(data) {
+    const batch = data?.result ?? data
+    if (batch?.nextCursor)
+      throw Error('Incomplete tools/list page. Combine all pages into a single array first.')
+    const tools = Array.isArray(batch) ? batch : batch?.tools
+    if (!Array.isArray(tools)) throw Error('Expected a tools array, {tools} or {result:{tools}}')
+    const out = new Map()
+    for (const t of tools) {
+      if (!object(t) || typeof t.name !== 'string' || !t.name.trim() || !object(t.inputSchema))
+        throw Error('Every tool needs a name and an inputSchema object')
+      if (out.has(t.name)) throw Error('Duplicate tool: ' + t.name)
+      inspect(t.inputSchema, 0)
+      if (t.annotations !== undefined && !object(t.annotations))
+        throw Error('Expected an annotations object')
+      out.set(t.name, t)
+    }
+    return out
+  }
+  function inspect(s, depth) {
+    if (depth > 60) throw Error('Schema exceeds 60 levels')
+    if (typeof s === 'boolean') return
+    if (!object(s)) throw Error('Invalid property schema')
+    if (
+      own(s, 'required') &&
+      (!Array.isArray(s.required) || s.required.some((k) => typeof k !== 'string'))
+    )
+      throw Error('Expected required to be a list of names')
+    if (own(s, 'enum') && !Array.isArray(s.enum)) throw Error('Expected enum to be a list')
+    if (own(s, 'properties')) {
+      if (!object(s.properties)) throw Error('Expected a property map')
+      for (const child of Object.values(s.properties)) inspect(child, depth + 1)
+    }
+    if (own(s, 'items') && !Array.isArray(s.items)) inspect(s.items, depth + 1)
+  }
+  function compare(before, after) {
+    const a = collect(before),
+      b = collect(after),
+      changes = []
+    for (const [tool, old] of a) {
+      const next = b.get(tool)
+      const emit = (level, path, reason) => changes.push({ tool, level, path, reason })
+      if (!next) {
+        emit('breaking', '/', 'Tool removed')
+        continue
+      }
+      function walk(left, right, path) {
+        if (same(left, right)) return
+        if (typeof left === 'boolean' || typeof right === 'boolean') {
+          emit(
+            right === false || left === true ? 'breaking' : 'info',
+            path,
+            'Boolean schema changed',
+          )
+          return
+        }
+        const p = left.properties || {},
+          q = right.properties || {}
+        const req = new Set(left.required || []),
+          now = new Set(right.required || [])
+        for (const key of diff(now, req))
+          emit('breaking', path + '/properties/' + ptr(key), 'Input is now required')
+        for (const key of diff(req, now))
+          emit('info', path + '/properties/' + ptr(key), 'Input no longer required')
+        for (const k of union(p, q)) {
+          const field = path + '/properties/' + ptr(k)
+          if (!own(q, k))
+            emit(
+              right.additionalProperties === false ? 'breaking' : 'review',
+              field,
+              'Declared input removed',
+            )
+          else if (!own(p, k)) {
+            if (!now.has(k))
+              emit(
+                left.additionalProperties === false || same(q[k], {}) ? 'info' : 'review',
+                field,
+                'Optional input added',
+              )
+          } else walk(p[k], q[k], field)
+        }
+        for (const key of union(left, right)) {
+          const x = left[key],
+            y = right[key],
+            at = path + '/' + ptr(key)
+          if (['properties', 'required'].includes(key) || same(x, y)) continue
+          if (key === 'type') {
+            const X = types(x),
+              Y = types(y)
+            const narrower =
+              x === undefined ||
+              [...X].some((t) => !Y.has(t) && !(t === 'integer' && Y.has('number')))
+            if (x !== undefined && y !== undefined && !diff(X, Y).length && !diff(Y, X).length)
+              continue
+            emit(
+              y !== undefined && narrower ? 'breaking' : 'info',
+              at,
+              y !== undefined && narrower
+                ? 'Allowed type narrowed or replaced'
+                : 'Allowed type widened',
+            )
+          } else if (key === 'enum') {
+            const X = new Set((x || []).map(canonical)),
+              Y = new Set((y || []).map(canonical))
+            if (x && y && !diff(X, Y).length && !diff(Y, X).length) continue
+            const narrower = y !== undefined && (x === undefined || diff(X, Y).length > 0)
+            emit(
+              narrower ? 'breaking' : 'info',
+              at,
+              narrower ? 'Enum restricts previous values' : 'Enum widened',
+            )
+          } else if (
+            [
+              'minimum',
+              'exclusiveMinimum',
+              'minLength',
+              'minItems',
+              'minProperties',
+              'maximum',
+              'exclusiveMaximum',
+              'maxLength',
+              'maxItems',
+              'maxProperties',
+            ].includes(key)
+          ) {
+            const lower = /^(min|exclusiveMin)/.test(key)
+            const tighter = y !== undefined && (x === undefined || (lower ? y > x : y < x))
+            emit(tighter ? 'breaking' : 'info', at, tighter ? 'Bound tightened' : 'Bound relaxed')
+          } else if (key === 'additionalProperties') {
+            if ((x === true || x === undefined) && (y === true || y === undefined)) continue
+            emit(
+              y === false ? 'breaking' : y === true || y === undefined ? 'info' : 'review',
+              at,
+              y === false ? 'Unknown keys rejected' : 'Extra property policy changed',
+            )
+          } else if (key === 'const')
+            emit(y === undefined ? 'info' : 'breaking', at, 'Constant constraint changed')
+          else if (key === 'items' && object(x) && object(y)) walk(x, y, at)
+          else if (['description', 'title', '$comment', 'examples'].includes(key))
+            emit('info', at, 'Documentation changed')
+          else emit('review', at, 'Constraint changed, inspect manually')
+        }
+      }
+      walk(old.inputSchema, next.inputSchema, '/inputSchema')
+      for (const key of union(old.annotations || {}, next.annotations || {})) {
+        if (!same(old.annotations?.[key], next.annotations?.[key]))
+          emit('review', '/annotations/' + ptr(key), 'Behavior hint changed')
+      }
+      if (!same(old.outputSchema, next.outputSchema))
+        emit('review', '/outputSchema', 'Output contract changed')
+      for (const k of union(old, next)) {
+        if (
+          ['name', 'inputSchema', 'outputSchema', 'annotations'].includes(k) ||
+          same(old[k], next[k])
+        )
+          continue
+        emit(
+          ['description', 'title', 'icons'].includes(k) ? 'info' : 'review',
+          '/' + ptr(k),
+          'Tool metadata changed',
+        )
+      }
+    }
+    for (const tool of b.keys())
+      if (!a.has(tool)) changes.push({ tool, level: 'info', path: '/', reason: 'Tool added' })
+    changes.sort(
+      (x, y) =>
+        levels.indexOf(x.level) - levels.indexOf(y.level) ||
+        x.tool.localeCompare(y.tool, 'en') ||
+        x.path.localeCompare(y.path, 'en'),
+    )
+    const totals = { breaking: 0, review: 0, info: 0 }
+    for (const c of changes) totals[c.level]++
+    const bytes = (map) => new TextEncoder().encode(JSON.stringify([...map.values()])).length
+    return {
+      totals,
+      before: a.size,
+      after: b.size,
+      bytesBefore: bytes(a),
+      bytesAfter: bytes(b),
+      changes,
+    }
+  }
+  function fails(r, policy = 'breaking') {
+    const p = ['breaking', 'review', 'any', 'never'].indexOf(policy)
+    if (p < 0) throw Error('Unknown failure policy')
+    return p !== 3 && levels.slice(0, p + 1).some((k) => r.totals[k] > 0)
+  }
+  function markdown(r) {
+    const safe = (s) =>
+      s
+        .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
+        .replace(/[&<>|`@\\\[\]*_!#~]/g, (c) => '&#' + c.charCodeAt(0) + ';')
+    const t = r.totals
+    return [
+      '## MCP tool changes',
+      '',
+      `**${t.breaking} breaking** · ${t.review} review · ${t.info} info`,
+      '',
+      '| Level | Tool | Path | Finding |',
+      '|---|---|---|---|',
+      ...r.changes.map((c) => `| ${c.level} | ${safe(c.tool)} | ${safe(c.path)} | ${c.reason} |`),
+      '',
+    ].join('\n')
+  }
+  function example() {
+    const search = {
+      name: 'docs_search',
+      description: 'Search a collection',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          q: { type: 'string' },
+          scope: { type: 'string', enum: ['public', 'team'] },
+          limit: { type: 'integer', maximum: 100 },
+        },
+        required: ['q'],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true },
+    }
+    const before = {
+      tools: [
+        search,
+        { name: 'list_folders', inputSchema: { type: 'object' } },
+        { name: 'open_page', inputSchema: { type: 'object' }, outputSchema: { type: 'object' } },
+      ],
+    }
+    const after = JSON.parse(JSON.stringify(before))
+    const t = after.tools[0]
+    t.inputSchema.required.push('scope')
+    t.inputSchema.properties.scope.enum.pop()
+    t.inputSchema.properties.limit.maximum = 50
+    t.annotations.readOnlyHint = false
+    after.tools[1] = { name: 'list_spaces', inputSchema: { type: 'object' } }
+    after.tools[2].outputSchema.properties = { title: { type: 'string' } }
+    return { before, after }
+  }
+  return { compare, collect, levels, fails, markdown, example }
+})()
+if (typeof module !== 'undefined') module.exports = SchemaDiff
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    Example: '示例',
+    'Show more': '显示更多',
+    'All findings': '全部问题',
+    'Filter by severity': '按影响程度筛选',
+    'Swap snapshots': '互换两份快照',
+    'Can old clients still call?': '升级后，旧客户端还能调用吗？',
+    'Compare two MCP': '对比两份 MCP',
+    'snapshots. Inspect exactly what changed before deploying a new server.':
+      '快照。部署新服务前，先核对接口改动。',
+    Compare: '对比',
+    Baseline: '基准版本',
+    'Load JSON': '读取 JSON',
+    Candidate: '候选版本',
+    'Change set': '变更清单',
+    Breaking: '不兼容',
+    Review: '需复核',
+    Info: '提示',
+    Inspection: '查看差异',
+    'Save Markdown': '保存 Markdown',
+    'Save JSON': '保存 JSON',
+    'How to use these findings': '如何阅读报告',
+    'Breaking identifies common input restrictions and removed tools. Review covers uncertain compatibility, output changes and behavior hints. Info covers additions, relaxations and documentation. Always review agent behavior separately. This tool does not call an MCP server or resolve schema references.':
+      '不兼容项包括常见的输入限制收紧和工具删除。需复核项包括兼容性不确定、输出结构和行为提示的变化。提示项包括新增、放宽限制和文档变更。请另行验证智能体的实际行为。本工具不连接 MCP 服务，也不解析外部引用。',
+    'MCP SchemaDiff · MIT · No telemetry': 'MCP SchemaDiff · MIT · 无遥测',
+    'Tool count': '工具数量',
+    'No findings': '没有结果',
+    'Try another filter or snapshot.': '请尝试其他筛选条件或快照。',
+    'A / Baseline': 'A / 基准版本',
+    'B / Candidate': 'B / 候选版本',
+    Absent: '不存在',
+    'No changes in this view.': '当前筛选条件下没有变化。',
+    'Changes pending. Select Compare to refresh.': '内容已改变，点击“对比”更新结果。',
+    breaking: '不兼容',
+    review: '需复核',
+    info: '提示',
+    'Tool added': '新增工具',
+    'Tool removed': '移除工具',
+    'Boolean schema changed': '布尔模式变化',
+    'Input is now required': '输入变为必填',
+    'Input no longer required': '输入改为选填',
+    'Declared input removed': '移除已声明输入',
+    'Optional input added': '新增可选输入',
+    'Allowed type narrowed or replaced': '允许类型收紧或替换',
+    'Allowed type widened': '允许类型放宽',
+    'Enum restricts previous values': '枚举不再接受部分原值',
+    'Enum widened': '枚举范围扩大',
+    'Bound tightened': '边界收紧',
+    'Bound relaxed': '边界放宽',
+    'Unknown keys rejected': '拒绝未声明的键',
+    'Extra property policy changed': '额外属性规则变化',
+    'Constant constraint changed': '常量约束变化',
+    'Documentation changed': '说明文档变化',
+    'Constraint changed, inspect manually': '约束变化，请手动检查',
+    'Behavior hint changed': '行为提示变化',
+    'Output contract changed': '输出结构变化',
+    'Tool metadata changed': '工具元数据变化',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
+const esc = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+const metric = (title, value) => `<div><small>${esc(say(title))}</small><b>${esc(value)}</b></div>`
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+async function readText(file, maxMiB = 32) {
+  if (file.size > maxMiB * 1048576) throw Error(`Choose a file under ${maxMiB} MiB.`)
+  return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+}
+
+const { example, compare, markdown, collect } = SchemaDiff
+let r,
+  prev,
+  next,
+  limit = 100
+function run() {
+  try {
+    const a = JSON.parse($('#before').value),
+      b = JSON.parse($('#after').value)
+    r = compare(a, b)
+    prev = collect(a)
+    next = collect(b)
+    summaryLabels()
+    $('#results').hidden = false
+    $('#severity').value = ''
+    notice()
+    render()
+  } catch (e) {
+    $('#results').hidden = true
+    notice(say('Check snapshots. ', '请检查快照。') + e.message, true)
+  }
+}
+function inspect(c) {
+  $('#tool').textContent = c ? c.tool : say('No findings')
+  $('#path').textContent = c ? c.path : say('Try another filter or snapshot.')
+  $('#snippet').replaceChildren()
+  if (!c) return
+  function lookup(map) {
+    let value = map.get(c.tool)
+    if (c.path === '/') return value
+    const keys = c.path
+      .slice(1)
+      .split('/')
+      .map((x) => x.replace(/~1/g, '/').replace(/~0/g, '~'))
+    if (c.reason.includes('required')) keys.splice(-2, 2, 'required')
+    for (const k of keys) value = value && Object.hasOwn(value, k) ? value[k] : undefined
+    return value
+  }
+  for (const [map, label] of [
+    [prev, say('A / Baseline')],
+    [next, say('B / Candidate')],
+  ]) {
+    const s = JSON.stringify(lookup(map), null, 2) ?? say('Absent')
+    $('#snippet').insertAdjacentHTML(
+      'beforeend',
+      `<div><small>${label}</small><pre>${esc(s.length > 6000 ? s.slice(0, 6000) + '…' : s)}</pre></div>`,
+    )
+  }
+}
+function render(selected = 0) {
+  const severity = $('#severity').value
+  const filtered = r.changes.filter((x) => !severity || x.level === severity)
+  $('#more').hidden = filtered.length <= limit
+  $('#list').innerHTML =
+    filtered
+      .slice(0, limit)
+      .map(
+        (c, i) =>
+          `<button data-i="${i}" aria-pressed="${i === selected}"><span class="pill ${c.level === 'review' ? 'review-tag' : c.level}">${say(c.level)}</span>${esc(say(c.reason))}<small>${esc(c.tool)} · ${esc(c.path)}</small></button>`,
+      )
+      .join('') || say('No changes in this view.')
+  $('#list').onclick = (e) => {
+    const btn = e.target.closest('button')
+    if (!btn) return
+    $$('#list button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+    inspect(filtered[Number(btn.dataset.i)])
+  }
+  inspect(filtered[selected])
+}
+function demo() {
+  const e = example()
+  for (const id of ['before', 'after']) $('#' + id).value = JSON.stringify(e[id], null, 2)
+  run()
+}
+for (const [zone, id, button] of [
+  ['#old', '#before', '#fileA'],
+  ['#new', '#after', '#fileB'],
+]) {
+  const load = async (f) => {
+    $(id).value = await readText(f, 8)
+    run()
+  }
+  pick(button, '.json', load)
+  drop(zone, load)
+  $(id).oninput = () => {
+    $('#results').hidden = true
+    notice('Changes pending. Select Compare to refresh.')
+  }
+}
+$('#run').onclick = run
+$('#demo').onclick = demo
+$('#swap').onclick = () => {
+  const temp = $('#before').value
+  $('#before').value = $('#after').value
+  $('#after').value = temp
+  run()
+}
+$('#more').onclick = () => {
+  limit += 100
+  render()
+}
+$('#severity').onchange = () => {
+  limit = 100
+  render()
+}
+$('#json').onclick = () => save('tool-changes.json', JSON.stringify(r, null, 2))
+$('#md').onclick = () => save('tool-changes.md', markdown(r), 'text/markdown')
+demo()
+
+function summaryLabels() {
+  $('#totals').innerHTML = [
+    ['Breaking', r.totals.breaking],
+    ['Review', r.totals.review],
+    ['Info', r.totals.info],
+    ['Tool count', r.before + ' → ' + r.after],
+  ]
+    .map((x) => metric(...x))
+    .join('')
+  const d = r.bytesAfter - r.bytesBefore
+  $('#size').textContent = say(
+    `Serialized tools array · ${r.bytesBefore} → ${r.bytesAfter} bytes (${d > 0 ? '+' : ''}${d}). Size is UTF-8 bytes, not tokens.`,
+    `序列化工具数组 · ${r.bytesBefore} → ${r.bytesAfter} 字节（${d > 0 ? '+' : ''}${d}）。按 UTF-8 字节计量，与模型令牌数不同。`,
+  )
+}
+
+LocaleUI.onChange(() => {
+  if (!r || $('#results').hidden) return
+  const selected = Number($('#list button[aria-pressed="true"]')?.dataset.i || 0)
+  summaryLabels()
+  render(selected)
+})
+</script>
+  </body>
+</html>

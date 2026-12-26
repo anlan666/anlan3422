@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-h425u322vyraG1hD7wJ52qHVISzxF6kuPD1rGEXdR5s=' 'sha256-7U75V6WMUUlApWKD+RcLm5ao1sk+I2gXbMQ879QI15I=' 'sha256-JjKK1RliczCOAYA4jNTjUZQp3sbw7XnuKS1WdMh9wkA='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Mask Repeat · Mask a whole batch</title>
+    <meta
+      name="description"
+      content="Redact the same regions across a batch of screenshots. Draw once, check every frame, export flattened PNGs as a ZIP locally."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiM2NTQxZTciLz48cGF0aCBkPSJNNiA4aDIwdjZINnpNNiAxOGgxMnY2SDZ6TTIxIDE4aDV2NmgtNXoiIGZpbGw9IiNmZmYiLz48L3N2Zz4K" type="image/svg+xml" />
+    <style>:root {
+  --bg: #f5f4fd;
+  --accent: #6541e7;
+  --ink: #202632;
+  --panel: #fff;
+  --on: #fff;
+  --alert: #ae2534;
+  --positive: #087449;
+  --scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.layout {
+  grid-template-columns: minmax(0, 1fr) 310px;
+  align-items: start;
+}
+.stage {
+  min-height: 180px;
+  background: repeating-linear-gradient(45deg, #e7e4f4, #e7e4f4 2px, #f5f3fb 2px, #f5f3fb 9px);
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  touch-action: none;
+  cursor: crosshair;
+}
+#colors button {
+  height: 28px;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #21203944;
+}
+#colors button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+#colors {
+  padding: 4px;
+}
+#strip button {
+  padding: 7px;
+  display: grid;
+  gap: 5px;
+  min-width: 84px;
+  max-width: 124px;
+  flex: 1;
+}
+#strip canvas {
+  width: 100%;
+  height: 54px;
+  object-fit: contain;
+}
+#strip span {
+  font-size: 0.78rem;
+}
+#regions {
+  max-height: 240px;
+  overflow: auto;
+}
+#region {
+  line-height: 1.4;
+}
+#regions .bar {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#regions button {
+  min-height: 32px;
+  padding: 6px 8px;
+}
+.swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1px solid #15152244;
+}
+#inputs {
+  margin: 14px 0;
+}
+#inputs label {
+  display: grid;
+}
+#inputs input {
+  width: 100%;
+}
+progress {
+  accent-color: var(--accent);
+  width: 100%;
+}
+summary + p {
+  margin-top: 12px;
+}
+@media (max-width: 920px) {
+  .layout {
+    grid-template-columns: 100%;
+  }
+  #strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 5px;
+  }
+  .stage {
+    min-height: 140px;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#6541e7" />
+          <path d="M6 8h20v6H6zM6 18h12v6H6zM21 18h5v6h-5z" fill="#fff" /></svg
+        ><strong>Mask Repeat</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a class="btn" href="https://github.com/anlan666/mask-repeat" target="_blank" rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Cover it once. Check every frame.</h1>
+          <p>
+            Draw solid masks over repeated details in screenshots. Review the batch before saving
+            flattened PNGs.
+          </p>
+        </div>
+        <div class="row">
+          <button id="demo">Demo</button><button id="open" class="primary">Open images</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="grid layout">
+        <section class="stack">
+          <div class="panel stack">
+            <div class="bar">
+              <div class="row">
+                <div class="row" id="colors" aria-label="Mask color"></div>
+                <select id="scope" aria-label="Apply new masks to">
+                  <option value="all">All images</option>
+                  <option value="single">This image only</option>
+                </select>
+              </div>
+              <div class="row">
+                <button id="undo">Undo</button><button id="redo">Redo</button
+                ><button id="reset">Clear all masks</button>
+              </div>
+            </div>
+            <div class="stage" id="stage">
+              <canvas
+                id="canvas"
+                aria-label="Drag on the image to draw a mask. The Add mask form also supports the keyboard."
+              ></canvas>
+            </div>
+            <div class="bar">
+              <small id="current"></small>
+              <div class="row">
+                <button id="one">Save PNG</button
+                ><button id="review" class="primary">Check &amp; next</button>
+              </div>
+            </div>
+          </div>
+          <div id="strip" class="row"></div>
+          <details class="panel">
+            <summary>Placement and privacy</summary>
+            <p>
+              Coordinates scale with image width and height. Different layouts can expose details.
+              The exported PNG is redrawn on white with opaque masks at native resolution. No
+              original files, reversible layers or original filenames are stored in the ZIP. Check
+              margins and surrounding context before sharing.
+            </p>
+          </details>
+        </section>
+        <aside class="stack">
+          <section class="panel stack">
+            <span class="overline">Batch review</span>
+            <h2 id="count"></h2>
+            <progress id="progress" value="0" max="1"></progress
+            ><button class="primary" id="zip">Save ZIP</button
+            ><small>Each image needs a mask and a check. Recheck only the images you change.</small>
+          </section>
+          <section class="panel stack">
+            <div class="bar">
+              <h2>Masks on this image</h2>
+              <span id="maskCount" class="pill"></span>
+            </div>
+            <div id="regions"></div>
+            <details>
+              <summary>Add a mask by coordinates</summary>
+              <div id="inputs" class="two"></div>
+              <button id="add">Add mask</button>
+            </details>
+            <div class="row">
+              <button id="template">Save template</button><button id="import">Load</button>
+            </div>
+            <small
+              >Templates replace shared masks only. Single-image masks stay in this batch.</small
+            >
+          </section>
+        </aside>
+      </div>
+    </main>
+    <footer>
+      <span>Mask Repeat · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/mask-repeat/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/mask-repeat#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/mask-repeat/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const MaskRepeat = (() => {
+  const colors = ['#151522', '#ffffff', '#6541e7', '#ffce48']
+  const clamp = (v) => Math.max(0, Math.min(1, v))
+  function bounds(x1, y1, x2, y2, color = colors[0]) {
+    if (![x1, y1, x2, y2].every(Number.isFinite) || !colors.includes(color))
+      throw Error('Invalid coordinates or fill')
+    const left = clamp(Math.min(x1, x2)),
+      top = clamp(Math.min(y1, y2)),
+      right = clamp(Math.max(x1, x2)),
+      bottom = clamp(Math.max(y1, y2))
+    if (left === right || top === bottom) throw Error('Draw a rectangle with a positive size')
+    return { left, top, right, bottom, color }
+  }
+  function pixels(r, w, h) {
+    const x = Math.floor(r.left * w),
+      y = Math.floor(r.top * h)
+    return [x, y, Math.ceil(r.right * w) - x, Math.ceil(r.bottom * h) - y]
+  }
+  function validate(data) {
+    if (data?.version !== 1 || !Array.isArray(data.rects) || data.rects.length > 250)
+      throw Error('Expected a version 1 template with at most 250 masks')
+    return data.rects.map((r) => {
+      if (
+        !r ||
+        r.frame !== undefined ||
+        ![r.left, r.top, r.right, r.bottom].every(
+          (n) => typeof n === 'number' && n >= 0 && n <= 1,
+        ) ||
+        r.right <= r.left ||
+        r.bottom <= r.top ||
+        !colors.includes(r.color)
+      )
+        throw Error('Invalid template mask')
+      return bounds(r.left, r.top, r.right, r.bottom, r.color)
+    })
+  }
+  // A frame number exists only inside this batch. Never serialize it, or
+  // accidentally turn a one-off exception into a rule for the next batch.
+  const applies = (r, frame) => r.frame === undefined || r.frame === frame
+  const visible = (rects, frame) => rects.filter((r) => applies(r, frame))
+  const shared = (rects) => rects.filter((r) => r.frame === undefined)
+  function withTemplate(rects, data) {
+    return [...validate(data), ...rects.filter((r) => r.frame !== undefined)]
+  }
+  function encode(rects) {
+    return JSON.stringify(
+      { version: 1, rects: validate({ version: 1, rects: shared(rects) }) },
+      null,
+      2,
+    )
+  }
+  function retainChecks(previous, next, checked) {
+    // The editor uses immutable masks and snapshots. Layer order matters
+    // when rectangles overlap. Reverting an edit never re-checks an image.
+    return new Set(
+      [...checked].filter((frame) => {
+        const before = visible(previous, frame)
+        const after = visible(next, frame)
+        return (
+          after.length > 0 &&
+          before.length === after.length &&
+          before.every((r, i) => r === after[i])
+        )
+      }),
+    )
+  }
+  function draw(ctx, image, rects) {
+    const { width: w, height: h } = image
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, w, h)
+    ctx.drawImage(image, 0, 0, w, h)
+    for (const r of rects) {
+      if (!colors.includes(r.color)) throw Error('Unsupported color')
+      ctx.fillStyle = r.color
+      ctx.fillRect(...pixels(r, w, h))
+    }
+    ctx.restore()
+  }
+  function canExport(count, rects, checked) {
+    return (
+      count > 0 &&
+      rects.length > 0 &&
+      Array.from(
+        { length: count },
+        (_, i) => checked.has(i) && rects.some((r) => applies(r, i)),
+      ).every(Boolean)
+    )
+  }
+  function fileName(i) {
+    return 'masked-' + String(i + 1).padStart(3, '0') + '.png'
+  }
+  // A minimal ZIP writer for already-compressed PNGs. Paths are generated here.
+  const table = Array.from({ length: 256 }, (_, i) => {
+    let c = i
+    for (let j = 0; j < 8; j++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1
+    return c >>> 0
+  })
+  function crc32(bytes) {
+    let c = 0xffffffff
+    for (const b of bytes) c = (c >>> 8) ^ table[(c ^ b) & 255]
+    return (c ^ 0xffffffff) >>> 0
+  }
+  function zip(images) {
+    if (!images.length || images.length > 500) throw Error('Expected 1–500 PNGs')
+    const chunks = [],
+      directory = []
+    let offset = 0,
+      dirSize = 0
+    for (const [i, bytes] of images.entries()) {
+      if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 0x7fffffff)
+        throw Error('Invalid PNG bytes')
+      const name = new TextEncoder().encode(fileName(i)),
+        crc = crc32(bytes)
+      for (const central of [false, true]) {
+        const start = central ? 46 : 30
+        const header = new Uint8Array(start + name.length)
+        const view = new DataView(header.buffer)
+        const u16 = (p, x) => view.setUint16(p, x, true),
+          u32 = (p, x) => view.setUint32(p, x, true)
+        u32(0, central ? 0x02014b50 : 0x04034b50)
+        const d = central ? 2 : 0
+        if (central) {
+          u16(4, 20)
+          u32(42, offset)
+        }
+        u16(4 + d, 20)
+        u16(12 + d, 33)
+        u32(14 + d, crc)
+        u32(18 + d, bytes.length)
+        u32(22 + d, bytes.length)
+        u16(26 + d, name.length)
+        header.set(name, start)
+        if (central) {
+          directory.push(header)
+          dirSize += header.length
+        } else chunks.push(header, bytes)
+      }
+      offset += 30 + name.length + bytes.length
+      if (offset + dirSize > 0xffffffff) throw Error('Batch too large. Export fewer screenshots.')
+    }
+    const end = new Uint8Array(22),
+      v = new DataView(end.buffer)
+    v.setUint32(0, 0x06054b50, true)
+    v.setUint16(8, images.length, true)
+    v.setUint16(10, images.length, true)
+    v.setUint32(12, dirSize, true)
+    v.setUint32(16, offset, true)
+    return new Blob([...chunks, ...directory, end], { type: 'application/zip' })
+  }
+  return {
+    bounds,
+    pixels,
+    applies,
+    visible,
+    shared,
+    retainChecks,
+    withTemplate,
+    validate,
+    encode,
+    draw,
+    colors,
+    canExport,
+    fileName,
+    crc32,
+    zip,
+  }
+})()
+if (typeof module !== 'undefined') module.exports = MaskRepeat
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Apply new masks to': '新遮挡应用范围',
+    'All images': '全部图片',
+    'This image only': '仅当前图片',
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    Demo: '演示',
+    'Mask color': '遮挡颜色',
+    'Drag on the image to draw a mask. The Add mask form also supports the keyboard.':
+      '在图片上拖动绘制遮挡。也可用键盘在添加遮挡表单中输入坐标。',
+    'Cover it once. Check every frame.': '遮挡画一次，每一张都检查。',
+    'Draw solid masks over repeated details in screenshots. Review the batch before saving flattened PNGs.':
+      '给多张截图中的重复信息盖上实色遮挡。逐张复核后，导出合成单层的 PNG。',
+    'Open images': '打开图片',
+    Undo: '撤销',
+    Redo: '重做',
+    'Clear all masks': '清空全部遮挡',
+    'Save PNG': '保存 PNG',
+    'Check & next': '确认并继续',
+    'Placement and privacy': '位置与隐私',
+    'Coordinates scale with image width and height. Different layouts can expose details. The exported PNG is redrawn on white with opaque masks at native resolution. No original files, reversible layers or original filenames are stored in the ZIP. Check margins and surrounding context before sharing.':
+      '坐标会随图片宽高缩放，版式差异可能让信息露出。导出时以原始尺寸在白底上重新绘制，遮挡完全不透明。ZIP 不含原图、可还原的图层或原始文件名。分享前请检查边缘和周边内容。',
+    'Batch review': '逐张复核',
+    'Save ZIP': '保存 ZIP',
+    'Each image needs a mask and a check. Recheck only the images you change.':
+      '每张图至少要有一个遮挡并通过复核。修改后只需重新确认受影响的图片。',
+    'Masks on this image': '本张的遮挡',
+    'Add a mask by coordinates': '按坐标添加遮挡',
+    'Add mask': '添加遮挡',
+    'Save template': '保存模板',
+    Load: '导入',
+    'Templates replace shared masks only. Single-image masks stay in this batch.':
+      '模板只保存和替换共享遮挡。单张遮挡会保留在当前批次。',
+    'Mask Repeat · MIT · No telemetry': 'Mask Repeat · MIT · 无遥测',
+    Image: '图片',
+    'All checked': '已全部确认',
+    'Check final image': '确认最后一张',
+    'Drag a rectangle on the image.': '在图上拖出矩形来遮挡。',
+    Left: '左',
+    Top: '上',
+    Right: '右',
+    Bottom: '下',
+    'Limit of 250 masks.': '最多可添加 250 个遮挡。',
+    'Enter ordered edges from 0 to 100%.': '请输入 0 到 100 之间的有序边界坐标。',
+    'Choose between 1 and 30 screenshots': '请选择 1 到 30 张截图。',
+    'Decoding local images…': '正在本机解码图片…',
+    'Use PNG, JPEG or WebP up to 25 MiB each.': '请选择 PNG、JPEG 或 WebP，每张不超过 25 MiB。',
+    'Batch exceeds 48 megapixels or 12,000 pixels per side.':
+      '总像素超过 4800 万，或某张图片单边超过 12000 像素。',
+    'Mixed aspect ratios. Check every frame for shifted content.':
+      '图片宽高比不一致，请逐张检查是否错位。',
+    'Image too large for this browser': '当前浏览器无法处理这么大的图片',
+    'ZIP generated. Inspect the exported PNGs before sharing.':
+      '压缩包已生成，请检查导出的 PNG 再分享。',
+    'Draw a rectangle with a positive size': '请拖出有宽度和高度的矩形。',
+    'Invalid template mask': '模板中有无效的遮挡。',
+    'Expected a version 1 template with at most 250 masks':
+      '请使用版本 1 的模板，最多支持 250 个遮挡。',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+async function readText(file, maxMiB = 32) {
+  if (file.size > maxMiB * 1048576) throw Error(`Choose a file under ${maxMiB} MiB.`)
+  return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+}
+
+const M = MaskRepeat,
+  canvas = $('#canvas')
+let images = [],
+  rects = [],
+  past = [],
+  future = [],
+  index = 0,
+  color = M.colors[0],
+  start = null,
+  checked = new Set(),
+  busy = false,
+  synthetic = true
+function scoped(rect) {
+  return $('#scope').value === 'single' ? { ...rect, frame: index } : rect
+}
+function install(next) {
+  checked = M.retainChecks(rects, next, checked)
+  rects = next
+  start = null
+  render()
+}
+function mutate(next) {
+  if (busy) return
+  if (next.length > 250) {
+    paint()
+    notice('Limit of 250 masks.', true)
+    return
+  }
+  past.push(rects)
+  if (past.length > 120) past.shift()
+  future = []
+  install(next)
+}
+function go(i) {
+  if (!busy) {
+    index = i
+    start = null
+    render()
+  }
+}
+function paint(draft) {
+  const img = images[index]
+  if (canvas.width !== img.width) canvas.width = img.width
+  if (canvas.height !== img.height) canvas.height = img.height
+  const active = M.visible(rects, index)
+  M.draw(canvas.getContext('2d'), img, draft ? [...active, draft] : active)
+}
+function render(clear = true) {
+  if (clear) notice()
+  paint()
+  const img = images[index],
+    active = M.visible(rects, index),
+    total = images.length
+  $('#current').textContent =
+    `${synthetic ? say('Demo') : say('Image')} ${index + 1} / ${total} · ${img.width} × ${img.height}${checked.has(index) ? say(' · Checked', ' · 已确认') : ''}`
+  $('#count').textContent = say(
+    `${checked.size} of ${total} checked`,
+    `已确认 ${checked.size} / ${total} 张`,
+  )
+  $('#progress').max = total
+  $('#progress').value = checked.size
+  $('#zip').disabled = !M.canExport(total, rects, checked)
+  $('#one').disabled = !active.length || !checked.has(index)
+  $('#review').disabled = !active.length || checked.size === total
+  $('#review').textContent =
+    checked.size === total
+      ? say('All checked')
+      : total - checked.size === 1 && !checked.has(index)
+        ? say('Check final image')
+        : say('Check & next')
+  $('#undo').disabled = !past.length
+  $('#redo').disabled = !future.length
+  $('#reset').disabled = !rects.length
+  $('#template').disabled = !M.shared(rects).length
+  $('#maskCount').textContent = active.length
+  $('#regions').innerHTML =
+    rects
+      .map((r, i) => {
+        if (!M.applies(r, index)) return ''
+        const label = r.frame === undefined ? say('All', '全部') : say('Here', '本张')
+        const [x, y, w, h] = M.pixels(r, img.width, img.height)
+        return `<div class="bar"><div class="row"><i class="swatch" style="background:${r.color}"></i><small>${label}</small><small class="mono">${w}×${h} @ ${x},${y}</small></div><button data-delete="${i}" aria-label="${say('Remove mask', '删除遮挡')} ${i + 1}">×</button></div>`
+      })
+      .join('') || `<small>${say('Drag a rectangle on the image.')}</small>`
+  const strip = $('#strip')
+  strip.replaceChildren()
+  for (const [i, image] of images.entries()) {
+    const b = document.createElement('button')
+    b.setAttribute('aria-pressed', String(i === index))
+    b.onclick = () => go(i)
+    const c = document.createElement('canvas'),
+      scale = 168 / Math.max(image.width, image.height)
+    c.width = Math.max(1, Math.round(image.width * scale))
+    c.height = Math.max(1, Math.round(image.height * scale))
+    const ctx = c.getContext('2d')
+    ctx.drawImage(image, 0, 0, c.width, c.height)
+    for (const r of M.visible(rects, i)) {
+      ctx.fillStyle = r.color
+      ctx.fillRect(...M.pixels(r, c.width, c.height))
+    }
+    const t = document.createElement('span')
+    t.textContent = `${checked.has(i) ? '✓ ' : ''}${say('Frame', '图片')} ${i + 1}`
+    b.append(c, t)
+    strip.append(b)
+  }
+}
+function position(e) {
+  const box = canvas.getBoundingClientRect()
+  return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]
+}
+canvas.onpointerdown = (e) => {
+  if (busy || start || e.button !== 0) return
+  canvas.setPointerCapture(e.pointerId)
+  start = { p: position(e), id: e.pointerId }
+}
+canvas.onpointermove = (e) => {
+  if (start?.id !== e.pointerId) return
+  try {
+    paint(M.bounds(...start.p, ...position(e), color))
+  } catch {
+    paint()
+  }
+}
+canvas.onpointerup = (e) => {
+  if (start?.id !== e.pointerId) return
+  const p = start.p
+  start = null
+  try {
+    mutate([...rects, scoped(M.bounds(...p, ...position(e), color))])
+  } catch (err) {
+    paint()
+    notice(err.message, true)
+  }
+}
+canvas.onpointercancel = canvas.onlostpointercapture = () => {
+  if (start) {
+    start = null
+    paint()
+  }
+}
+function colors() {
+  $('#colors').innerHTML = M.colors
+    .map(
+      (c, i) =>
+        `<button aria-label="${say(['Black', 'White', 'Purple', 'Yellow'][i] + ' mask', ['黑色遮挡', '白色遮挡', '紫色遮挡', '黄色遮挡'][i])}" data-color="${c}" style="background:${c}" aria-pressed="${color === c}"></button>`,
+    )
+    .join('')
+}
+$('#colors').onclick = (e) => {
+  if (e.target.dataset.color) {
+    color = e.target.dataset.color
+    colors()
+  }
+}
+$('#regions').onclick = (e) => {
+  if (e.target.dataset.delete === undefined) return
+  mutate(rects.filter((_, i) => i !== Number(e.target.dataset.delete)))
+}
+$('#undo').onclick = () => {
+  if (past.length && !busy) {
+    future.push(rects)
+    install(past.pop())
+  }
+}
+$('#redo').onclick = () => {
+  if (future.length && !busy) {
+    past.push(rects)
+    install(future.pop())
+  }
+}
+$('#reset').onclick = () => mutate([])
+$('#inputs').innerHTML = ['Left', 'Top', 'Right', 'Bottom']
+  .map(
+    (label, i) =>
+      `<label>${say(label)} %<input type="number" min="0" max="100" step=".1" value="${[10, 10, 40, 20][i]}"></label>`,
+  )
+  .join('')
+$('#add').onclick = () => {
+  const coords = $$('#inputs input').map((x) => x.valueAsNumber / 100)
+  try {
+    if (coords.some((x) => !(x >= 0 && x <= 1)) || coords[0] >= coords[2] || coords[1] >= coords[3])
+      throw Error('Enter ordered edges from 0 to 100%.')
+    mutate([...rects, scoped(M.bounds(...coords, color))])
+  } catch (e) {
+    notice(e.message, true)
+  }
+}
+$('#review').onclick = () => {
+  if (busy || !M.visible(rects, index).length) return
+  checked.add(index)
+  const next = images.findIndex((_, i) => !checked.has(i))
+  if (next >= 0) index = next
+  render()
+}
+function replace(batch, initial = [], demo = false) {
+  for (const im of images) im.close?.()
+  $('#scope').value = 'all'
+  images = batch
+  rects = initial
+  past = []
+  future = []
+  checked.clear()
+  synthetic = demo
+  index = 0
+  start = null
+  render()
+}
+async function load(files) {
+  if (busy) return
+  if (!files.length || files.length > 30) throw Error('Choose between 1 and 30 screenshots')
+  busy = true
+  const batch = []
+  try {
+    notice('Decoding local images…')
+    let area = 0
+    for (const f of files) {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type) || f.size > 25 * 1048576)
+        throw Error('Use PNG, JPEG or WebP up to 25 MiB each.')
+      const img = await createImageBitmap(f)
+      area += img.width * img.height
+      batch.push(img)
+      if (area > 48000000 || img.width > 12000 || img.height > 12000)
+        throw Error('Batch exceeds 48 megapixels or 12,000 pixels per side.')
+    }
+    replace(batch)
+    if (batch.some((x) => Math.abs(x.width / x.height - batch[0].width / batch[0].height) > 0.01))
+      notice('Mixed aspect ratios. Check every frame for shifted content.', true)
+  } catch (e) {
+    batch.forEach((x) => x.close?.())
+    throw e
+  } finally {
+    busy = false
+  }
+}
+pick('#open', 'image/png,image/jpeg,image/webp', load, true)
+drop('#stage', load, true)
+window.addEventListener('paste', (e) => {
+  const files = Array.from(e.clipboardData?.files || []).filter((f) => f.type.startsWith('image/'))
+  if (files.length) load(files).catch((e) => notice(e.message, true))
+})
+$('#template').onclick = () => save('shared-masks.json', M.encode(rects))
+pick('#import', '.json', async (f) => {
+  const batch = images
+  const data = JSON.parse(await readText(f, 1))
+  if (batch === images && !busy) mutate(M.withTemplate(rects, data))
+})
+async function png(img, frame) {
+  const output = document.createElement('canvas')
+  output.width = img.width
+  output.height = img.height
+  M.draw(output.getContext('2d', { alpha: false }), img, M.visible(rects, frame))
+  const blob = await new Promise((resolve) => output.toBlob(resolve, 'image/png'))
+  output.width = output.height = 1
+  if (!blob) throw Error('Image too large for this browser')
+  return blob
+}
+async function exportImages(all) {
+  if (
+    busy ||
+    !checked.has(index) ||
+    !M.visible(rects, index).length ||
+    (all && !M.canExport(images.length, rects, checked))
+  )
+    return
+  busy = true
+  try {
+    if (!all) {
+      save(M.fileName(index), await png(images[index], index))
+      return
+    }
+    const bytes = []
+    for (const [i, img] of images.entries()) {
+      notice(
+        say(
+          `Flattening ${i + 1} / ${images.length}…`,
+          `正在合成第 ${i + 1} / ${images.length} 张…`,
+        ),
+      )
+      bytes.push(new Uint8Array(await (await png(img, i)).arrayBuffer()))
+    }
+    save('masked-screenshots.zip', M.zip(bytes))
+    notice('ZIP generated. Inspect the exported PNGs before sharing.')
+  } catch (e) {
+    notice(e.message, true)
+  } finally {
+    busy = false
+  }
+}
+$('#zip').onclick = () => exportImages(true)
+$('#one').onclick = () => exportImages(false)
+function demo(i) {
+  const c = document.createElement('canvas')
+  c.width = 1200
+  c.height = 676
+  const ctx = c.getContext('2d')
+  function rect(x, y, w, h, fill) {
+    ctx.fillStyle = fill
+    ctx.fillRect(x, y, w, h)
+  }
+  function text(s, x, y, size, fill = '#192431') {
+    ctx.font = `550 ${size}px sans-serif`
+    ctx.fillStyle = fill
+    ctx.fillText(s, x, y)
+  }
+  rect(0, 0, 1200, 676, '#f6f8fb')
+  rect(0, 0, 260, 676, '#1e2432')
+  text('Fieldnotes', 32, 76, 34, 'white')
+  ;['Workspace', 'Inbox', 'Reports', 'Settings'].forEach((s, j) =>
+    text(s, 34, 172 + j * 66, 25, j === 2 ? '#bfa8ff' : '#c3c9d7'),
+  )
+  text('Workspace / Reports', 315, 70, 23, '#667080')
+  text(['winter@example.test', 'spring@example.test', 'autumn@example.test'][i], 852, 70, 24)
+  text(['January', 'February', 'March'][i] + ' visitors', 315, 172, 44)
+  rect(315, 216, 833, 386, '#fff')
+  text('Daily totals', 354, 275, 25)
+  text('28 days', 979, 275, 22, '#6e7682')
+  for (let j = 0; j < 28; j++) {
+    const h = 55 + Math.sin(j * 1.8) * 31 + ((31 * j + 17 * i) % 136) + j * 1.8
+    rect(356 + j * 27, 553 - h, 17, h, j > 21 ? '#7250f5' : '#c9bcff')
+  }
+  text('Profile ' + (i + 3), 32, 606, 23, '#e7ecf4')
+  return c
+}
+$('#demo').onclick = () => {
+  if (!busy)
+    replace(
+      [0, 1, 2].map(demo),
+      [M.bounds(0.698, 0.053, 0.99, 0.133), M.bounds(0.017, 0.85, 0.159, 0.923)],
+      true,
+    )
+}
+colors()
+$('#demo').click()
+
+LocaleUI.onChange(() => {
+  $$('#inputs label').forEach((node, i) => {
+    node.firstChild.data = say(['Left', 'Top', 'Right', 'Bottom'][i]) + ' %'
+  })
+  colors()
+  if (images.length) render(false)
+})
+</script>
+  </body>
+</html>

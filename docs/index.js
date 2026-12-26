@@ -17,7 +17,16 @@ let chinese =
   (!url.searchParams.has('lang') && navigator.language.startsWith('zh'))
 const t = (en, zh) => (chinese ? zh : en)
 const repo = (id) => 'https://github.com/anlan666/' + id
-const demo = (id) => 'https://anlan666.github.io/' + id + '/'
+const offline = document.documentElement.hasAttribute('data-offline')
+function demo(id) {
+  const live = 'https://anlan666.github.io/' + id + '/'
+  if (!Object.hasOwn(catalog, id)) return live
+  return (offline ? 'tools/' + id + '.html' : live) + '?lang=' + t('en', 'zh')
+}
+function download(id) {
+  if (offline) return ''
+  return `<a href="downloads/v1.0.0/${id}.html" download="${id}.html">${t('↓ HTML', '↓ 离线版')}</a>`
+}
 const source = (id) => repo(id) + '/blob/main/README.zh-CN.md'
 function art(id) {
   const rect = (x, y, w, h, fill, r = 3) =>
@@ -206,7 +215,7 @@ function refresh() {
         return `<article>
     <a class="cover" style="background:${x.background};color:${x.foreground}" href="${demo(id)}"><span class="item-name">${x.name}</span><span class="index">${String(names.indexOf(id) + 1).padStart(2, '0')}</span>${art(id)}</a>
     <div class="inner"><div class="tag">${x.tag}</div><h3>${t(x.title, x.zhTitle)}</h3>
-    <p>${t(x.text, x.zhText)}</p><div class="actions"><a href="${demo(id)}">${t('Try it', '打开工具')} ↗</a><a href="${repo(id)}">GitHub</a><a href="${source(id)}">中文指南</a><a href="${repo(id)}/archive/refs/heads/main.zip">ZIP</a></div></div>
+    <p>${t(x.text, x.zhText)}</p><div class="actions"><a href="${demo(id)}">${t('Try it', '打开工具')} ↗</a><a href="${repo(id)}">GitHub</a><a href="${source(id)}">中文指南</a>${download(id)}</div></div>
    </article>`
       })
       .join('') ||
@@ -225,10 +234,16 @@ function render() {
     'Small tools for<br>files you keep local.',
     '文件留在本机，<br>打开就能用。',
   )
-  $('lead').textContent = t(
-    'Start with a built-in example. For sensitive work, review the source and run an offline copy.',
-    '每个工具都能用内置样例试一遍。处理敏感文件时，建议先检查源码，再断网使用。',
-  )
+  if (!offline) $('kit').textContent = t('↓ All 10 tools · ZIP', '↓ 下载全部 10 款工具 · ZIP')
+  $('lead').textContent = offline
+    ? t(
+        'Open any of the ten tools offline. GitHub, guides and earlier projects need a connection.',
+        '十款工具都可以断网运行。GitHub、使用指南和以往作品仍需联网访问。',
+      )
+    : t(
+        'Use the built-in examples or download a copy. Unzip and open index.html in a browser. No account or installation required.',
+        '每款工具都有内置样例。也可以一次下载，解压后打开 index.html 离线使用，无需注册或安装。',
+      )
   $('foot').textContent = t(
     'Ten MIT-licensed tools by anlan666. Earlier projects have their own terms.',
     '这十款工具采用 MIT 许可。以往作品请查看各自仓库的说明。',

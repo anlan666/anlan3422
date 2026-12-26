@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'sha256-UnN6lAelTTrs/gPY56SPlJ1BF+VI4mtVPfteJOYYq1Q=' 'sha256-NZyg5LHVq+r7cukWElUHWWejJ2q1NYv/vOs7ISclvJU=' 'sha256-Hw3EntWn+PQVdeVp0/iPlXBpeC6yCM/ftQOIbKSL8Mk='; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Subpin · Pin the dialogue</title>
+    <meta
+      name="description"
+      content="Fix subtitle drift with multiple sync points. Retime SRT and WebVTT against a local video, preview each shift and export the result."
+    />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjciIGZpbGw9IiNhMzQwMjQiLz48cGF0aCBkPSJNNyA3aDN2MThIN3pNMjIgN2gzdjE4aC0zek0xMiAxMGg4djRoLTh6TTEyIDE4aDh2NGgtOHoiIGZpbGw9IiNmZmYiLz48L3N2Zz4K" type="image/svg+xml" />
+    <style>:root {
+  --bg: #fff6e9;
+  --accent: #a34024;
+  --ink: #202632;
+  --panel: #fff;
+  --on: #fff;
+  --alert: #ae2534;
+  --positive: #087449;
+  --scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: var(--scheme);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  --muted: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 5%, transparent);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --round: 14px;
+}
+body {
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 93%);
+  margin-inline: auto;
+}
+header,
+footer,
+.bar,
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+footer,
+.bar {
+  justify-content: space-between;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.04em;
+}
+header svg {
+  width: 32px;
+  height: 32px;
+}
+footer {
+  margin: 44px auto 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a,
+header a {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 675;
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3 {
+  font-size: 1rem;
+}
+.intro {
+  padding: 28px 0 24px;
+  align-items: flex-end;
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']) {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  color: inherit;
+}
+button:hover:not(:disabled),
+.btn:hover,
+select:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.primary,
+.btn.primary {
+  color: var(--on);
+  background: var(--accent);
+  border-color: transparent;
+}
+button.primary:hover:not(:disabled),
+.btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input,
+select {
+  accent-color: var(--accent);
+}
+input[type='file'] {
+  max-width: 100%;
+}
+input[type='file']::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+input[type='search'] {
+  min-height: 40px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+label,
+small,
+.muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.mono,
+code,
+pre,
+output,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+pre,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 8px;
+  overflow: auto;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grid,
+.stack,
+.two,
+.metrics {
+  display: grid;
+  gap: 16px;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.metrics > div {
+  padding: 16px 20px;
+  background: var(--panel);
+}
+.metrics b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+.stack > * {
+  min-width: 0;
+}
+.overline {
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  font: 600 0.78rem var(--mono);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--accent);
+  align-items: center;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 490px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: var(--panel);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover {
+  background: var(--subtle);
+}
+summary {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#notice {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+#notice:not(:empty) {
+  padding: 10px 14px;
+  background: var(--tint);
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+#notice.bad,
+.bad {
+  color: var(--alert);
+}
+.good {
+  color: var(--positive);
+}
+.drag {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--tint);
+}
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    padding: 14px 0;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row,
+  .bar {
+    gap: 8px;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .intro {
+    padding-block: 20px;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  header .muted {
+    display: none;
+  }
+  .bar > * {
+    min-width: 0;
+  }
+  .bar,
+  .row {
+    overflow-wrap: anywhere;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+h1 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+.workspace {
+  grid-template-columns: 370px minmax(0, 1fr);
+  align-items: start;
+}
+.pinRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 37px;
+  gap: 7px;
+}
+#points {
+  display: grid;
+  gap: 8px;
+  max-height: 330px;
+  overflow: auto;
+  padding: 4px;
+}
+#points input {
+  font: 13px var(--mono);
+  padding: 8px 6px;
+  border-radius: 6px;
+  width: 100%;
+  height: 42px;
+}
+#chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#name,
+.pinRow {
+  overflow-wrap: anywhere;
+}
+.scroll {
+  max-height: 570px;
+}
+td:first-child {
+  min-width: 144px;
+  white-space: pre-wrap;
+}
+td:not(:first-child) {
+  font: 12px var(--mono);
+  white-space: nowrap;
+  padding: 10px 5px;
+}
+td button {
+  font: inherit;
+  min-height: 32px;
+  padding: 7px;
+}
+td:nth-child(4) {
+  color: var(--accent);
+}
+#subtitle {
+  white-space: pre-wrap;
+  min-height: 3rem;
+  text-align: center;
+  color: white;
+  background: #251f1b;
+  padding: 10px;
+  border-radius: 6px;
+}
+video {
+  display: block;
+  max-height: 370px;
+  width: 100%;
+  background: #181513;
+  border-radius: 8px;
+}
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: 100%;
+  }
+  #chart svg {
+    max-width: 400px;
+    margin: auto;
+  }
+}
+@media (max-width: 680px) {
+  #points input {
+    font-size: 13px;
+  }
+  td:first-child {
+    min-width: 110px;
+  }
+  td:nth-child(2),
+  th:nth-child(2) {
+    display: none;
+  }
+  th {
+    font-size: 0.72rem;
+    padding: 5px;
+  }
+  td:not(:first-child) {
+    font-size: 11px;
+  }
+}
+
+:lang(zh-CN) h1,
+:lang(zh-CN) h2,
+:lang(zh-CN) h3 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:lang(zh-CN) .intro p {
+  max-width: 36em;
+  line-height: 1.75;
+}
+html:lang(zh-CN) p,
+html:lang(zh-CN) small {
+  line-break: strict;
+}
+@media (max-width: 480px) {
+  header,
+  footer {
+    gap: 10px;
+  }
+  header strong {
+    font-size: 1.03rem;
+  }
+  header .btn,
+  header button {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+  header svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.intro h1,
+.intro p {
+  text-wrap: balance;
+}
+html:lang(zh-CN) .intro h1 {
+  font-size: clamp(1.4rem, 6.2vw, 3rem);
+}
+</style>
+  </head>
+  <body>
+<!--
+MIT License
+
+Copyright (c) 2026 anlan666
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#a34024" />
+          <path d="M7 7h3v18H7zM22 7h3v18h-3zM12 10h8v4h-8zM12 18h8v4h-8z" fill="#fff" /></svg
+        ><strong>Subpin</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <button id="language" type="button" lang="zh-CN">中文</button>
+        <a class="btn" href="https://github.com/anlan666/subpin" target="_blank" rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Keep subtitles in sync.</h1>
+          <p>
+            Pin dialogue to the right moments. Stretch each section independently and review every
+            shift before saving.
+          </p>
+        </div>
+        <div class="row">
+          <button id="demo">Example</button><button id="media">Local video</button
+          ><button class="primary" id="open">Open subtitles</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="grid workspace">
+        <aside class="panel stack">
+          <div class="bar">
+            <h2>Sync points</h2>
+            <button id="add">+ Point</button>
+          </div>
+          <div class="pinRow muted">
+            <span>Subtitle time</span><span>Video time</span><span></span>
+          </div>
+          <div id="points"></div>
+          <div class="row">
+            <button id="loadPins">Load pins</button><button id="savePins">Save pins</button
+            ><button id="clear">Reset</button>
+          </div>
+          <div id="chart"></div>
+          <small
+            >One point shifts everything. Two or more correct drift between points. Outside the pins
+            the nearest shift stays constant.</small
+          >
+        </aside>
+        <section class="stack">
+          <div id="videoPanel" class="stack panel" hidden>
+            <video id="video" controls playsinline preload="metadata"></video>
+            <div id="subtitle" aria-live="off"></div>
+            <div class="bar">
+              <span id="playhead" class="mono"></span><button id="clearVideo">Close video</button>
+            </div>
+            <small
+              >Pause at the first sound of a line, then pin the matching row below. Click the
+              corrected time to seek.</small
+            >
+          </div>
+          <div class="panel stack" id="drop">
+            <div class="bar">
+              <div>
+                <h2 id="name"></h2>
+                <small id="stats"></small>
+              </div>
+              <button class="primary" id="export">Save subtitles</button>
+            </div>
+            <div class="bar">
+              <input
+                id="search"
+                type="search"
+                aria-label="Find dialogue"
+                placeholder="Find dialogue…"
+              /><label><input type="checkbox" id="shifted" /> Changed only</label>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Dialogue</th>
+                    <th>Was</th>
+                    <th>Now</th>
+                    <th>Shift</th>
+                    <th>Pin</th>
+                  </tr>
+                </thead>
+                <tbody id="cues"></tbody>
+              </table>
+            </div>
+            <button id="more">Show more</button>
+          </div>
+          <details class="panel">
+            <summary>Before exporting</summary>
+            <p>
+              Check the shift near the start and end. Negative times clip to zero and collapsed cues
+              become 1 ms long. Overlap counts include source overlaps or out-of-order cues. Verify
+              against the video after retiming. Local files stay in this tab.
+            </p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <span>Subpin · MIT · No telemetry</span>
+      <div class="row">
+        <a
+          href="https://github.com/anlan666/subpin/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a href="https://github.com/anlan666/subpin#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/subpin/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script>'use strict'
+const Subpin = (() => {
+  const stamp = '(?:\\d{2,}:)?\\d{2}:\\d{2}[.,]\\d{3}'
+  const lineRE = new RegExp('^(\\s*)(' + stamp + ')(\\s+-->\\s+)(' + stamp + ')(.*)$')
+  const inline = new RegExp('<(' + stamp + ')>', 'g')
+  function time(s) {
+    if (typeof s !== 'string') throw Error('Expected a time string')
+    s = s.trim().replace(',', '.')
+    if (/^\d+(?:\.\d{1,3})?$/.test(s)) {
+      const ms = Math.round(Number(s) * 1000)
+      if (Number.isSafeInteger(ms)) return ms
+    }
+    const m = s.match(/^(?:(\d+):)?(\d{1,2}):([0-5]\d)(?:\.(\d{1,3}))?$/)
+    if (!m || Number(m[2]) > 59) throw Error('Use seconds or hh:mm:ss.mmm, e.g. 01:23.400')
+    const ms =
+      ((Number(m[1] || 0) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 +
+      Number((m[4] || '').padEnd(3, '0'))
+    if (!Number.isSafeInteger(ms)) throw Error('Time too large')
+    return ms
+  }
+  function clock(ms, comma = false) {
+    if (!Number.isSafeInteger(ms) || ms < 0) throw Error('Expected a nonnegative millisecond time')
+    const pad = (n) => String(n).padStart(2, '0')
+    return (
+      [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60]
+        .map(pad)
+        .join(':') +
+      (comma ? ',' : '.') +
+      String(ms % 1000).padStart(3, '0')
+    )
+  }
+  function parse(text) {
+    const bom = text.startsWith('\uFEFF') ? '\uFEFF' : ''
+    const eol = text.match(/\r\n|\r|\n/)?.[0] || '\n'
+    const lines = text.slice(bom.length).split(/\r\n|\r|\n/)
+    const vtt = /^WEBVTT(?:$|\s)/.test(lines[0]),
+      cues = []
+    if (vtt && lines.some((line) => /^X-TIMESTAMP-MAP=/i.test(line)))
+      throw Error('Segmented HLS timing maps are not supported')
+    let i = 0
+    while (i < lines.length) {
+      if (!lines[i].trim()) {
+        i++
+        continue
+      }
+      const first = i
+      while (i < lines.length && lines[i].trim()) i++
+      if (vtt && (first === 0 || /^(NOTE(?:\s|$)|STYLE$|REGION$)/.test(lines[first]))) continue
+      let idx = first
+      if (!lineRE.test(lines[first]) && first + 1 < i) idx++
+      const m = lines[idx].match(lineRE)
+      if (!m || (m[5] && !/^\s/.test(m[5])))
+        throw Error(
+          `Invalid cue timing near line ${first + 1}. Check blank lines and milliseconds.`,
+        )
+      const start = time(m[2]),
+        end = time(m[4])
+      if (end <= start) throw Error(`Cue ends before or at its start on line ${idx + 1}`)
+      const body = lines.slice(idx + 1, i)
+      if (body.some((x) => lineRE.test(x))) throw Error('Missing blank line before next cue')
+      cues.push({
+        id: cues.length + 1,
+        idx,
+        start,
+        end,
+        prefix: m[1],
+        arrow: m[3],
+        suffix: m[5],
+        body,
+        text: body.join('\n'),
+      })
+    }
+    if (!cues.length) throw Error('No SRT or WebVTT cues found')
+    return { vtt, lines, eol, bom, cues }
+  }
+  function mapping(pins) {
+    if (!pins.length) throw Error('Add at least one sync point')
+    const a = pins.map((x) => [...x]).sort((a, b) => a[0] - b[0])
+    for (const [i, p] of a.entries()) {
+      if (p.length !== 2 || p.some((x) => !Number.isSafeInteger(x) || x < 0))
+        throw Error('Pins must be nonnegative integer milliseconds')
+      if (i && (p[0] <= a[i - 1][0] || p[1] <= a[i - 1][1]))
+        throw Error('Both timelines must increase. Remove duplicate or crossing pins.')
+    }
+    return (ms) => {
+      let lo = 0,
+        hi = a.length
+      while (lo < hi) {
+        const m = (lo + hi) >>> 1
+        if (a[m][0] <= ms) lo = m + 1
+        else hi = m
+      }
+      if (lo === 0) return ms + (a[0][1] - a[0][0])
+      const [x, y] = a[lo - 1]
+      if (lo === a.length) return ms + (y - x)
+      const [u, v] = a[lo]
+      return y + Math.round(((ms - x) / (u - x)) * (v - y))
+    }
+  }
+  function retime(doc, pins) {
+    const map = mapping(pins),
+      lines = [...doc.lines],
+      rows = []
+    let clipped = 0,
+      stretched = 0,
+      overlaps = 0,
+      high = 0
+    for (const c of doc.cues) {
+      const raw = map(c.start),
+        rawEnd = map(c.end)
+      const start = Math.max(0, raw),
+        end = Math.max(start + 1, rawEnd)
+      if (raw < 0) clipped++
+      if (rawEnd <= start) stretched++
+      if (start < high) overlaps++
+      high = Math.max(high, end)
+      lines[c.idx] = c.prefix + clock(start, !doc.vtt) + c.arrow + clock(end, !doc.vtt) + c.suffix
+      if (doc.vtt) {
+        let prev = start
+        c.body.forEach((line, i) => {
+          lines[c.idx + 1 + i] = line.replace(inline, (_, word) => {
+            const at = map(time(word))
+            if (at <= prev || at >= end)
+              throw Error('Inline timestamp would fall outside cue ' + c.id)
+            prev = at
+            return '<' + clock(at) + '>'
+          })
+        })
+      }
+      rows.push({ id: c.id, start, end, shift: start - c.start })
+    }
+    return { text: doc.bom + lines.join(doc.eol), rows, clipped, stretched, overlaps }
+  }
+  function readPins(text) {
+    return text
+      .replace(/^\uFEFF/, '')
+      .split(/\r\n?|\n/)
+      .map((x) => x.trim())
+      .filter((x) => x && !x.startsWith('#') && x !== 'source,target')
+      .map((x) => {
+        const parts = x.split(',')
+        if (parts.length !== 2)
+          throw Error('Use one source,target pair per line and decimal points')
+        return parts.map(time)
+      })
+  }
+  function pinFile(pins) {
+    mapping(pins)
+    return (
+      'source,target\n' +
+      [...pins]
+        .sort((a, b) => a[0] - b[0])
+        .map(([x, y]) => clock(x) + ',' + clock(y))
+        .join('\n') +
+      '\n'
+    )
+  }
+  const example =
+    'WEBVTT\n\nintro\n00:00:01.000 --> 00:00:03.800 align:start\nThe last ferry leaves at eight.\n\n00:00:08.000 --> 00:00:10.700\nI can see its lights.\n\n00:00:16.000 --> 00:00:18.100\n快一点，我们赶得上。\n\n00:00:22.000 --> 00:00:24.700\nWait for the bell.\n\n00:00:29.000 --> 00:00:31.000\nThere it is.\n\n00:00:37.000 --> 00:00:40.000\nWe made it.\n'
+  const demoPins = [
+    [1000, 1350],
+    [16000, 17600],
+    [37000, 37450],
+  ]
+  function chart(pins) {
+    mapping(pins)
+    const points = [...pins].sort((a, b) => a[0] - b[0])
+    let limit = 1,
+      span = 1
+    for (const [x, y] of points) {
+      limit = Math.max(limit, Math.abs(y - x))
+      span = Math.max(span, x)
+    }
+    const xy = points.map(([x, y]) => [24 + (372 * x) / span, 137 - (71 * (y - x)) / limit])
+    const dots = xy
+      .filter((_, i) => i % Math.ceil(xy.length / 128) === 0)
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#a34024"/>`)
+    const line = [[24, xy[0][1]], ...xy, [396, xy.at(-1)[1]]].map((p) => p.join(',')).join(' ')
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="250" viewBox="0 0 420 250" role="img" aria-label="Time correction between sync points"><rect width="420" height="250" rx="15" fill="#fff3e2"/><g font-family="monospace" fill="#814229" font-size="14"><text x="22" y="29">SHIFT / ${points.length} PINS</text><text x="397" y="29" text-anchor="end">±${limit} ms</text><path d="M24 137h372" stroke="#987f6c" stroke-dasharray="4 4"/><polyline points="${line}" fill="none" stroke="#a34024" stroke-width="3"/>${dots.join('')}<text x="23" y="232">0 s</text><text x="397" y="232" text-anchor="end">${span / 1000} s</text></g></svg>`
+  }
+
+  return { chart, time, clock, parse, mapping, retime, readPins, pinFile, example, demoPins }
+})()
+if (typeof module !== 'undefined') module.exports = Subpin
+</script>
+    <script>function say(english, translated) {
+  return LocaleUI.text(english, translated)
+}
+
+const LocaleUI = (() => {
+  // Capture the original interface before app.js reads files or builds tables.
+  // Never search through transcripts, file names, imported rows or editor text.
+  const labels = {
+    'Local processing · No uploads': '本机处理 · 文件不上传',
+    Documentation: '使用说明',
+    'Report an issue': '反馈问题',
+    Example: '示例',
+    'Show more': '显示更多',
+    Reset: '重置',
+    'Find dialogue…': '搜索台词…',
+    'Find dialogue': '搜索台词',
+    'Keep subtitles in sync.': '把逐渐跑偏的字幕对回来。',
+    'Pin dialogue to the right moments. Stretch each section independently and review every shift before saving.':
+      '把几句台词对准正确时刻，分段调整其余字幕，保存前逐条检查偏移。',
+    'Local video': '本地视频',
+    'Open subtitles': '打开字幕',
+    'Sync points': '同步锚点',
+    '+ Point': '+ 添加锚点',
+    'Subtitle time': '字幕时间',
+    'Video time': '视频时间',
+    'Load pins': '读取锚点',
+    'Save pins': '保存锚点',
+    'One point shifts everything. Two or more correct drift between points. Outside the pins the nearest shift stays constant.':
+      '一个锚点整体平移，两个以上可分段校正漂移。最外侧锚点之外沿用最近锚点的偏移量。',
+    'Close video': '关闭视频',
+    'Pause at the first sound of a line, then pin the matching row below. Click the corrected time to seek.':
+      '在台词开口处暂停，再为下方对应字幕设置锚点。点击校正后的时间可跳转。',
+    'Save subtitles': '保存字幕',
+    'Changed only': '只看已改动',
+    Dialogue: '台词',
+    Was: '原时间',
+    Now: '新时间',
+    Shift: '偏移',
+    Pin: '锚定',
+    'Before exporting': '导出前检查',
+    'Check the shift near the start and end. Negative times clip to zero and collapsed cues become 1 ms long. Overlap counts include source overlaps or out-of-order cues. Verify against the video after retiming. Local files stay in this tab.':
+      '请核对开头和结尾。负时间会被截为零，时长被压为零的字幕会延长至 1 毫秒。重叠统计也计入原有重叠或乱序字幕。调整后请结合视频复查。文件只在本机处理。',
+    'Subpin · MIT · No telemetry': 'Subpin · MIT · 无遥测',
+    'Check the first cues. The correction reaches before zero or collapses a cue.':
+      '部分字幕时间早于零或时长被压缩到零，请复查。',
+    'Fix sync points to preview.': '请先修正锚点时间。',
+    Here: '锚定此处',
+    'No matching cues': '没有匹配的字幕',
+    'Use a subtitle file under 16 MiB.': '请选择不超过 16 MiB 的字幕文件。',
+    'Video could not be decoded. Try a browser-compatible MP4.':
+      '无法解码视频，请使用浏览器支持的 MP4。',
+    'Ferry · example.vtt': '渡轮 · example.vtt',
+  }
+  const toggle = document.getElementById('language')
+  const url = new URL(location.href)
+  const preference = url.searchParams.get('lang')
+  let chinese =
+    preference === 'zh' || (!preference && navigator.language?.toLowerCase().startsWith('zh'))
+  const text = (en, zh) => (chinese ? (zh ?? (Object.hasOwn(labels, en) ? labels[en] : en)) : en)
+  const slots = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('script,textarea,style,code,pre,noscript,svg')) continue
+    const original = node.data
+    const key = original.trim().replace(/\s+/g, ' ')
+    if (!Object.hasOwn(labels, key)) continue
+    // Preserve whitespace around inline code, labels and buttons.
+    const zh =
+      original.slice(0, original.indexOf(original.trim())) +
+      labels[key] +
+      original.slice(original.trimEnd().length)
+    const target = node
+    slots.push(() => {
+      if (target.isConnected) target.data = chinese ? zh : original
+    })
+  }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) {
+    for (const attr of ['placeholder', 'aria-label']) {
+      const original = el.getAttribute(attr)
+      if (original && Object.hasOwn(labels, original))
+        slots.push(() => el.setAttribute(attr, text(original)))
+    }
+  }
+  function apply() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en'
+    toggle.textContent = chinese ? 'English' : '中文'
+    toggle.lang = chinese ? 'en' : 'zh-CN'
+    for (const change of slots) change()
+  }
+  let refresh = () => {}
+  toggle.onclick = () => {
+    chinese = !chinese
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      url.searchParams.set('lang', chinese ? 'zh' : 'en')
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    apply()
+    refresh()
+  }
+  apply()
+  return {
+    text,
+    onChange(handler) {
+      refresh = handler
+    },
+  }
+})()
+</script>
+    <script>'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+const esc = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = say(message)
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+async function readText(file, maxMiB = 32) {
+  if (file.size > maxMiB * 1048576) throw Error(`Choose a file under ${maxMiB} MiB.`)
+  return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+}
+
+const { parse, time, clock, readPins, pinFile, retime } = Subpin
+let source,
+  points,
+  result,
+  mediaUrl,
+  limit = 100
+const video = $('#video')
+const short = (t) => clock(t).replace(/^00:/, '')
+function resetPoints(pins) {
+  points = pins.map((p) => p.map((ms) => clock(ms)))
+  renderPins()
+}
+function renderPins() {
+  $('#points').innerHTML = points
+    .map(
+      ([a, b], i) =>
+        `<div class="pinRow"><input spellcheck="false" data-i="${i}" data-k="0" aria-label="${say('Source', '字幕时间')} ${i + 1}" value="${esc(a)}"><input spellcheck="false" data-i="${i}" data-k="1" aria-label="${say('Target', '视频时间')} ${i + 1}" value="${esc(b)}"><button aria-label="${say('Delete point', '删除锚点')} ${i + 1}" data-remove="${i}">×</button></div>`,
+    )
+    .join('')
+  update()
+}
+function pins() {
+  return points.map((row) => row.map(time))
+}
+function update() {
+  result = null
+  try {
+    const list = pins()
+    result = retime(source, list)
+    $('#chart').innerHTML = Subpin.chart(list)
+    $('#stats').textContent = say(
+      `${source.cues.length} cues · ${result.clipped} clipped · ${result.stretched} collapsed · ${result.overlaps} overlaps / out of order`,
+      `${source.cues.length} 条字幕 · 截断 ${result.clipped} 条 · 压缩至零 ${result.stretched} 条 · 重叠或乱序 ${result.overlaps} 条`,
+    )
+    notice(
+      result.clipped || result.stretched
+        ? 'Check the first cues. The correction reaches before zero or collapses a cue.'
+        : '',
+      !!(result.clipped || result.stretched),
+    )
+  } catch (e) {
+    notice(e.message, true)
+    $('#chart').replaceChildren()
+    $('#stats').textContent = say('Fix sync points to preview.')
+  }
+  $('#savePins').disabled = $('#export').disabled = !result
+  rows()
+  paintVideo()
+}
+function rows() {
+  if (!result) {
+    $('#cues').replaceChildren()
+    $('#more').hidden = true
+    return
+  }
+  const q = $('#search').value.toLowerCase()
+  const found = source.cues.filter(
+    (c, i) =>
+      (!$('#shifted').checked || result.rows[i].shift !== 0 || result.rows[i].end !== c.end) &&
+      c.text.toLowerCase().includes(q),
+  )
+  $('#more').hidden = found.length <= limit
+  $('#cues').innerHTML =
+    found
+      .slice(0, limit)
+      .map((c) => {
+        const r = result.rows[c.id - 1]
+        return `<tr><td>${esc(c.text)}</td><td>${short(c.start)}</td><td>${mediaUrl ? ' <button data-seek="' + r.start + '">' + short(r.start) + '</button>' : short(r.start)}</td><td>${r.shift >= 0 ? '+' : ''}${r.shift}ms</td><td><button data-pin="${c.id - 1}" aria-label="${say('Pin cue', '锚定字幕')} ${c.id}">${mediaUrl ? say('Here') : '+'}</button></td></tr>`
+      })
+      .join('') || `<tr><td colspan="5">${say('No matching cues')}</td></tr>`
+}
+function addPoint(x, y) {
+  const i = points.findIndex((p) => {
+    try {
+      return time(p[0]) === x
+    } catch {
+      return false
+    }
+  })
+  if (i !== -1) {
+    if (mediaUrl) points[i][1] = clock(y)
+    renderPins()
+    $('#points').children[i].querySelectorAll('input')[1].focus()
+    return
+  }
+  points.push([clock(x), clock(y)])
+  renderPins()
+  const field = $('#points').lastElementChild.querySelectorAll('input')[1]
+  field.focus()
+  field.select()
+}
+$('#points').oninput = (e) => {
+  const { i, k } = e.target.dataset
+  points[i][k] = e.target.value
+  update()
+}
+$('#points').onclick = (e) => {
+  const i = e.target.dataset.remove
+  if (i === undefined) return
+  points.splice(Number(i), 1)
+  if (!points.length) points.push(['0', '0'])
+  renderPins()
+}
+$('#add').onclick = () => {
+  try {
+    const current = pins(),
+      max = Math.max(...current.map((p) => p[0]))
+    const start = source.cues.find((c) => c.start > max)?.start ?? max + 1000
+    addPoint(start, Math.max(0, Subpin.mapping(current)(start)))
+  } catch (e) {
+    notice(e.message, true)
+  }
+}
+$('#cues').onclick = (e) => {
+  const { pin, seek } = e.target.dataset
+  if (seek !== undefined) {
+    video.currentTime = Number(seek) / 1000
+    return
+  }
+  if (pin === undefined) return
+  const now = mediaUrl ? Math.round(video.currentTime * 1000) : result.rows[pin].start
+  const start = source.cues[pin].start
+  if (points.length === 1 && time(points[0][0]) === 0 && time(points[0][1]) === 0) points = []
+  addPoint(start, now)
+}
+function paintVideo() {
+  if (!mediaUrl) return
+  const ms = Math.round(video.currentTime * 1000)
+  $('#playhead').textContent = clock(ms)
+  $('#subtitle').textContent = (result?.rows || [])
+    .filter((c) => c.start <= ms && ms < c.end)
+    .map((c) => source.cues[c.id - 1].text.replace(/<[^>]*>/g, ''))
+    .join('\n')
+}
+function closeVideo() {
+  video.pause()
+  video.removeAttribute('src')
+  video.load()
+  if (mediaUrl) URL.revokeObjectURL(mediaUrl)
+  mediaUrl = null
+  $('#videoPanel').hidden = true
+  if (source) rows()
+}
+function use(text, name, pairs) {
+  const doc = parse(text)
+  source = doc
+  $('#name').textContent = name
+  $('#search').value = ''
+  $('#shifted').checked = false
+  limit = 100
+  resetPoints(pairs)
+}
+const load = async (f) =>
+  use(
+    new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await f.arrayBuffer()),
+    f.name,
+    [[0, 0]],
+  )
+async function open(f) {
+  if (f.size > 16 * 1048576) throw Error('Use a subtitle file under 16 MiB.')
+  await load(f)
+}
+pick('#open', '.srt,.vtt', open)
+drop('#drop', open)
+pick('#media', 'video/*', (f) => {
+  closeVideo()
+  mediaUrl = URL.createObjectURL(f)
+  video.src = mediaUrl
+  $('#videoPanel').hidden = false
+  rows()
+  paintVideo()
+})
+video.ontimeupdate = paintVideo
+video.onerror = () => {
+  if (mediaUrl) {
+    closeVideo()
+    notice('Video could not be decoded. Try a browser-compatible MP4.', true)
+  }
+}
+$('#clearVideo').onclick = closeVideo
+pick('#loadPins', '.csv,.txt', async (f) => {
+  const list = readPins(await readText(f, 1))
+  Subpin.mapping(list)
+  resetPoints(list)
+})
+$('#savePins').onclick = () => save('pins.csv', pinFile(pins()), 'text/csv')
+$('#export').onclick = () =>
+  save(
+    source.vtt ? 'retimed.vtt' : 'retimed.srt',
+    result.text,
+    source.vtt ? 'text/vtt' : 'text/plain',
+  )
+$('#more').onclick = () => {
+  limit += 100
+  rows()
+}
+$('#search').oninput = $('#shifted').onchange = () => {
+  limit = 100
+  rows()
+}
+$('#clear').onclick = () => resetPoints([[0, 0]])
+$('#demo').onclick = () => {
+  closeVideo()
+  use(Subpin.example, say('Ferry · example.vtt'), Subpin.demoPins)
+}
+$('#demo').click()
+
+LocaleUI.onChange(renderPins)
+</script>
+  </body>
+</html>
